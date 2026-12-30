@@ -6,15 +6,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;900&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#000;font-family:Unbounded,system-ui,sans-serif;display:flex;justify-content:center}
-#s{width:100%;max-width:440px;height:100dvh;display:flex;flex-direction:column;padding:14px 22px 28px;cursor:pointer;user-select:none;background:var(--bg,#1e1b4b);color:var(--fg,#fff);overflow:auto}
-#bars{display:flex;gap:4px}#bars i{flex:1;height:3px;background:currentColor;opacity:.25}#bars i.on{opacity:1}
-#c{margin:auto 0;padding:20px 0}
+#c{width:100%;max-width:440px;min-height:100dvh;color:#fff}
+section{padding:36px 22px}
 h1{font-size:clamp(26px,8vw,36px);line-height:1.15;margin-bottom:24px}
 .p{margin:18px 0;border-top:3px solid;padding-top:10px}.p b{display:block;font-size:clamp(30px,11vw,48px);font-weight:900;line-height:1.1}
 .p span,p{font-size:13px;line-height:1.6}
-nav{display:flex;gap:10px;flex-shrink:0}nav button{flex:1;font:500 14px Unbounded,system-ui,sans-serif;padding:14px;border:2px solid currentColor;border-radius:99px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
 </style></head><body>
-<main id="s" tabindex="0"><div id="bars"></div><div id="c">Wrapping your year…</div><nav><button id="prev">‹ Back</button><button id="next">Next ›</button></nav></main>
+<main id="c">Wrapping your year…</main>
 <script>
 let sb;
 const connect=()=>supabase.createClient("https://ganihuchivtmynorgcgc.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhbmlodWNoaXZ0bXlub3JnY2djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzY1MTYsImV4cCI6MjA5NzAxMjUxNn0.cJTXzPmV_KkP5Vl25R7c2iOPA2SNbLe3Cn7hVUv4Yz0");
@@ -23,7 +21,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const hm=s=>Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m';
 const day=k=>new Date(k+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
-let slides=[],i=0;
+let slides=[];
 function stats(u,rows,cal){
   const r=rows.filter(x=>x.user_name===u).sort((a,b)=>a.day_key.localeCompare(b.day_key));
   const o={total:0,days:0,best:['',0],months:{},acts:{},tasks:0,streak:0};
@@ -59,26 +57,13 @@ function build(rows,state){
     card('When not studying',both(s=>{const a=top(s.acts).slice(0,3);return a.length?[esc(a[0][0]),a.map(x=>esc(x[0])+' '+hm(x[1])).join('<br>')]:['Nothing logged']}),'#a7f3d0','#064e3b'),
     card('Tasks ticked off',both(s=>[s.tasks,'daily and calendar tasks']),'#f9a8d4','#500724'),
     card('Wordle showdown',both((s,u)=>[wins[u],'days won']),'#166534','#fff'),
-    card('2026, done',both(s=>[hm(s.total),`${s.days} days, best streak ${s.streak}, ${s.tasks} tasks`])+'<p>Screenshot this one. See you in 2027.</p>','#312e81','#f5d0fe')
+    card('2026, done',both(s=>[hm(s.total),`${s.days} days, best streak ${s.streak}, ${s.tasks} tasks`])+'<p>See you in 2027.</p>','#312e81','#f5d0fe')
   ];
-  show(0);
+  show();
 }
-function show(n){
-  if(!slides.length)return;
-  i=Math.max(0,Math.min(slides.length-1,n));
-  const e=document.getElementById('s'),s=slides[i];
-  e.style.setProperty('--bg',s.bg);e.style.setProperty('--fg',s.fg);
-  document.getElementById('c').innerHTML=s.h;
-  document.getElementById('bars').innerHTML=slides.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('');
+function show(){
+  document.getElementById('c').innerHTML=slides.map(s=>`<section style="background:${s.bg};color:${s.fg}">${s.h}</section>`).join('');
 }
-const el=id=>document.getElementById(id);
-el('prev').onclick=e=>{e.stopPropagation();show(i-1)};
-el('next').onclick=e=>{e.stopPropagation();show(i+1)};
-let x0=null,swiped=false;
-el('s').ontouchstart=e=>{x0=e.touches[0].clientX;swiped=false};
-el('s').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50){swiped=true;show(i+(dx<0?1:-1))}};
-el('s').onclick=e=>{if(swiped){swiped=false;return}if(e.target.closest('nav'))return;const r=e.currentTarget.getBoundingClientRect();show(i+(e.clientX-r.left<r.width/3?-1:1))};
-document.onkeydown=e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)};
 (async()=>{
   try{
     sb=connect();
