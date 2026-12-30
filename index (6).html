@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Our Study Space 🌌</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Inter',sans-serif;background:#030712;color:#f1f5f9;min-height:100dvh;padding:16px;}
+.mono{font-family:'JetBrains Mono',monospace;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:rgba(148,163,184,.15);border-radius:2px;}
+
+/* ── layout ── */
+.page{max-width:700px;margin:0 auto;}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:20px;overflow:hidden;margin-bottom:12px;}
+.section{padding:14px 18px;border-bottom:1px solid #1e293b;}
+.section:last-child{border-bottom:none;}
+
+/* ── typography ── */
+.label{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(148,163,184,.6);}
+
+/* ── card header ── */
+.card-header{padding:16px 18px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.user-name-v{font-size:17px;font-weight:800;color:#60a5fa;line-height:1;}
+.user-name-g{font-size:17px;font-weight:800;color:#f472b6;line-height:1;}
+.header-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.study-timer{font-size:26px;font-weight:700;letter-spacing:.04em;color:#e2e8f0;font-family:'JetBrains Mono',monospace;line-height:1;transition:color .2s;}
+.study-timer.adj-fail{color:#f87171;}
+.adj-row{display:flex;gap:5px;}
+.adj-btn{background:#111827;border:1px solid #2a3a50;border-radius:8px;padding:3px 9px;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#64748b;cursor:pointer;line-height:1.3;transition:all .12s;user-select:none;-webkit-user-select:none;touch-action:manipulation;}
+.adj-btn:hover{border-color:#475569;color:#cbd5e1;}
+.adj-btn:active{background:#1e293b;}
+
+/* ── status pill ── */
+.status-pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#475569;margin-top:3px;}
+.status-pill.live{color:#34d399;}
+.status-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.status-pill.live .status-dot{animation:pulse 1.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+
+/* ── activity row — the live status ── */
+.activity-row{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #1e293b;min-height:52px;}
+.activity-icon{font-size:20px;line-height:1;flex-shrink:0;}
+.activity-info{flex:1;min-width:0;}
+.activity-name{font-size:14px;font-weight:700;color:#e2e8f0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.activity-name.empty{color:#475569;font-weight:500;font-size:13px;}
+.activity-elapsed{font-size:11px;font-weight:600;color:#475569;font-family:'JetBrains Mono',monospace;margin-top:2px;}
+.activity-elapsed.live{color:#34d399;}
+.activity-actions{display:flex;gap:6px;flex-shrink:0;}
+
+/* ── quick-set row ── */
+.quick-set{padding:10px 18px 12px;border-bottom:1px solid #1e293b;}
+.quick-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{background:#111827;border:1px solid #2a3a50;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:600;color:#7a90a8;cursor:pointer;transition:all .12s;white-space:nowrap;}
+.chip:hover{border-color:#3d5166;color:#b0c4d8;}
+.chip.chip-v:hover{background:rgba(37,99,235,.12);border-color:rgba(37,99,235,.4);color:#93c5fd;}
+.chip.chip-g:hover{background:rgba(219,39,119,.12);border-color:rgba(219,39,119,.4);color:#f9a8d4;}
+.chip.chip-active-v{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.5);color:#93c5fd;}
+.chip.chip-active-g{background:rgba(219,39,119,.15);border-color:rgba(219,39,119,.5);color:#f9a8d4;}
+.chip-custom{display:none;margin-top:8px;gap:6px;}
+.chip-custom.show{display:flex;}
+
+/* ── btn ── */
+.btn{border:none;border-radius:10px;font-family:'Inter',sans-serif;font-weight:700;cursor:pointer;transition:all .15s;font-size:13px;white-space:nowrap;}
+.btn-study-v{background:#172033;border:1px solid #2563eb;color:#60a5fa;padding:6px 12px;font-size:12px;border-radius:12px;transition:all .15s;}
+.btn-study-v.active{background:#2563eb;border-color:#2563eb;color:#fff;}
+.btn-study-g{background:#1e1028;border:1px solid #db2777;color:#f472b6;padding:6px 12px;font-size:12px;border-radius:12px;transition:all .15s;}
+.btn-study-g.active{background:#db2777;border-color:#db2777;color:#fff;}
+.btn-icon{background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;padding:4px;border-radius:6px;line-height:1;transition:color .12s;}
+.btn-icon:hover{color:#94a3b8;}
+.btn-add-v{background:#2563eb;color:#fff;padding:8px 14px;border-radius:9px;}
+.btn-add-g{background:#db2777;color:#fff;padding:8px 14px;border-radius:9px;}
+.btn-set{background:#1e293b;border:1px solid #475569;color:#cbd5e1;padding:8px 12px;border-radius:9px;}
+
+/* ── glow active ── */
+.card.active-v{border-color:rgba(52,211,153,.3);box-shadow:0 0 0 1px rgba(52,211,153,.1),0 4px 20px rgba(0,0,0,.4);}
+.card.active-g{border-color:rgba(52,211,153,.3);box-shadow:0 0 0 1px rgba(52,211,153,.1),0 4px 20px rgba(0,0,0,.4);}
+
+/* ── input ── */
+input[type=text]{background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:9px 13px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s;width:100%;}
+input[type=text]:focus{border-color:#6366f1;}
+input[type=text]::placeholder{color:#4b6175;}
+
+/* ── Daily todos ── */
+.daily-section{padding:12px 18px;}
+.daily-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.dt-item{display:flex;align-items:center;gap:8px;padding:6px 2px;border-radius:8px;overflow:hidden;max-height:40px;transition:opacity .4s ease,max-height .4s ease,padding .4s ease,margin .4s ease;opacity:1;}
+.dt-item.dt-removing{opacity:0;max-height:0;padding:0 2px;margin:0;}
+.dt-item:hover .dt-del{opacity:1;}
+.dt-del{opacity:0;background:none;border:none;color:#64748b;cursor:pointer;font-size:11px;padding:0 2px;transition:opacity .12s;}
+.dt-del:hover{color:#f87171;}
+.dt-check{width:15px;height:15px;border-radius:4px;border:1.5px solid #475569;display:flex;align-items:center;justify-content:center;cursor:pointer;background:none;flex-shrink:0;transition:all .12s;}
+.dt-check.done-v{background:#2563eb;border-color:#2563eb;}
+.dt-check.done-g{background:#db2777;border-color:#db2777;}
+.dt-label{font-size:13px;color:#cbd5e1;flex:1;line-height:1.35;}
+.dt-label.done{text-decoration:line-through;color:#334155;}
+.empty-state{font-size:12px;color:#4b6175;font-style:italic;padding:2px 0;}
+.btn-master{display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid #2a3a50;border-radius:8px;padding:5px 10px;font-size:10px;font-weight:600;color:#64748b;cursor:pointer;transition:all .12s;letter-spacing:.04em;}
+.btn-master:hover{border-color:#475569;color:#94a3b8;}
+
+/* ════ PIE CHARTS ════ */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.pie-card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:14px;display:flex;flex-direction:column;align-items:center;}
+.pie-name{font-size:11px;font-weight:700;letter-spacing:.06em;margin-bottom:10px;}
+.pie-wrap{position:relative;width:130px;height:130px;}
+.pie-wrap svg{width:130px;height:130px;}
+.pie-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.pie-pct{font-size:20px;font-weight:800;line-height:1;}
+.pie-pct-label{font-size:8px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#475569;margin-top:2px;}
+.pie-legend{margin-top:10px;width:100%;}
+.legend-row{display:flex;align-items:center;gap:5px;margin-bottom:3px;}
+.legend-dot{width:6px;height:6px;border-radius:2px;flex-shrink:0;}
+.legend-name{font-size:10px;color:#64748b;flex:1;}
+.legend-time{font-size:10px;font-weight:600;color:#64748b;font-family:'JetBrains Mono',monospace;}
+
+/* ════ DOCK MODE ════ */
+.btn-dock{background:#172033;border:1px solid #334155;color:#94a3b8;height:24px;padding:0 9px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px;line-height:1;transition:all .15s;white-space:nowrap;}
+.btn-dock:hover{border-color:#818cf8;color:#c7d2fe;background:#1e2740;}
+.dock-overlay{position:fixed;inset:0;background:#000;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;}
+.dock-overlay.open{opacity:1;pointer-events:all;}
+.dock-exit{position:absolute;top:22px;right:22px;background:transparent;border:1px solid #1e293b;color:#334155;width:38px;height:38px;border-radius:10px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.dock-exit:hover{border-color:#64748b;color:#94a3b8;}
+.dock-name{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px;}
+.dock-name.v{color:#3b82f6;} .dock-name.g{color:#ec4899;}
+.dock-timer{font-size:min(18vw,110px);font-weight:800;font-family:'JetBrains Mono',monospace;color:#f1f5f9;line-height:1;letter-spacing:.02em;margin-bottom:36px;font-variant-numeric:tabular-nums;}
+.dock-status{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#334155;margin-bottom:28px;}
+.dock-status.live{color:#22c55e;}
+.dock-btn{border:none;padding:16px 44px;font-size:15px;font-weight:800;border-radius:16px;cursor:pointer;letter-spacing:.02em;transition:filter .15s;}
+.dock-btn:hover{filter:brightness(1.15);}
+.dock-btn.v{background:linear-gradient(90deg,#3b82f6,#60a5fa);color:#04101f;}
+.dock-btn.g{background:linear-gradient(90deg,#db2777,#f472b6);color:#1a0510;}
+
+/* ════ WEEKLY STUDY GRAPH ════ */
+.graph-card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:12px 14px 8px;margin-bottom:14px;}
+.graph-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.graph-legend{display:flex;gap:10px;}
+.graph-legend-item{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:600;color:#64748b;}
+.graph-legend-dot{width:7px;height:7px;border-radius:2px;display:inline-block;}
+#graph-svg{width:100%;height:90px;display:block;}
+
+/* ════ MODAL ════ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:#0f172a;border:1px solid #1e293b;border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:88dvh;display:flex;flex-direction:column;transform:translateY(40px);transition:transform .25s cubic-bezier(.25,.8,.25,1);}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-handle{width:36px;height:4px;background:#1e293b;border-radius:2px;margin:10px auto 2px;}
+.modal-header{padding:10px 18px 12px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-size:14px;font-weight:700;color:#e2e8f0;}
+.modal-close{background:none;border:none;color:#334155;cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:6px;transition:color .12s;}
+.modal-close:hover{color:#64748b;}
+.modal-body{flex:1;overflow-y:auto;padding:12px 16px;}
+.modal-footer{padding:12px 16px;border-top:1px solid #1e293b;display:flex;gap:8px;}
+.modal-footer input{flex:1;}
+.master-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;border:1px solid #1e293b;margin-bottom:5px;transition:border-color .12s;}
+.master-item:hover{border-color:#334155;}
+.master-item-text{flex:1;font-size:13px;color:#cbd5e1;line-height:1.4;}
+.master-item-text.done{text-decoration:line-through;color:#334155;}
+.master-add-btn{background:none;border:1px solid #1e293b;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;transition:all .12s;white-space:nowrap;color:#475569;}
+.master-add-btn.in-v{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.3);color:#93c5fd;}
+.master-add-btn.in-g{background:rgba(219,39,119,.15);border-color:rgba(219,39,119,.3);color:#f9a8d4;}
+.master-add-btn:hover{border-color:#334155;color:#64748b;}
+.master-del{background:none;border:none;color:#475569;cursor:pointer;font-size:12px;padding:2px 4px;border-radius:5px;transition:color .12s;}
+.master-del:hover{color:#f87171;}
+
+/* ════ UCEED COUNTDOWN ════ */
+.uceed-card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:14px 16px;margin-bottom:14px;}
+.uceed-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.uceed-title{font-size:14px;font-weight:800;background:linear-gradient(90deg,#f59e0b,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.uceed-days{font-size:36px;font-weight:800;font-family:'JetBrains Mono',monospace;background:linear-gradient(90deg,#f59e0b,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.uceed-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+.uceed-cell{background:#070e1a;border:1px solid #1e293b;border-radius:10px;padding:8px 10px;}
+.uceed-val{font-size:15px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#e2e8f0;}
+.uceed-lbl{font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#4b6175;margin-top:1px;}
+
+/* ════ EXAM COUNTDOWNS ROW (compact, 3-up) ════ */
+.exam-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+@media (max-width:480px){ .exam-row{grid-template-columns:1fr 1fr;} }
+.exam-mini{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:12px 6px;text-align:center;}
+.exam-mini-title{font-size:11px;font-weight:800;line-height:1.15;}
+.exam-mini-days{font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1;margin-top:6px;}
+.exam-mini-date{font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b6175;margin-top:6px;}
+.exam-mini-label{font-size:9px;color:#475569;font-weight:600;margin-top:2px;}
+
+/* ════ WORDLE — today's winner ════ */
+.wordle-card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:10px 14px 12px;margin-bottom:14px;}
+.wordle-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.wordle-board{display:flex;align-items:stretch;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;}
+.wb-cell{flex:1;background:#070e1a;border:1px solid #1e293b;border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:all .15s;}
+.wb-name{font-size:11px;font-weight:800;letter-spacing:.04em;}
+.wb-num{font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1;color:#475569;}
+.wb-cell.wv .wb-name{color:#60a5fa;} .wb-cell.wg .wb-name{color:#f472b6;}
+.wb-cell.wv.lead{border-color:rgba(37,99,235,.5);background:rgba(37,99,235,.1);} .wb-cell.wv.lead .wb-num{color:#93c5fd;}
+.wb-cell.wg.lead{border-color:rgba(219,39,119,.5);background:rgba(219,39,119,.1);} .wb-cell.wg.lead .wb-num{color:#f9a8d4;}
+.wb-vs{align-self:center;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#334155;}
+.wordle-title{font-size:13px;font-weight:800;color:#e2e8f0;}
+.wordle-sub{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4b6175;margin-top:2px;}
+.wordle-btns{display:flex;gap:6px;}
+.wordle-btn{background:#111827;border:1px solid #2a3a50;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700;font-family:'Inter',sans-serif;color:#7a90a8;cursor:pointer;transition:all .12s;white-space:nowrap;}
+.wordle-btn.wv:hover{background:rgba(37,99,235,.12);border-color:rgba(37,99,235,.4);color:#93c5fd;}
+.wordle-btn.wg:hover{background:rgba(219,39,119,.12);border-color:rgba(219,39,119,.4);color:#f9a8d4;}
+.wordle-btn.wv.active{background:#2563eb;border-color:#2563eb;color:#fff;}
+.wordle-btn.wg.active{background:#db2777;border-color:#db2777;color:#fff;}
+
+/* ════ DAYS TOGETHER ════ */
+.together-card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.together-title{font-size:14px;font-weight:800;background:linear-gradient(90deg,#60a5fa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.together-sub{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4b6175;margin-top:2px;}
+.together-days{font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;background:linear-gradient(90deg,#60a5fa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.together-heart{font-size:20px;flex-shrink:0;}
+
+/* ════ NOTE BUTTON + POPUP ════ */
+.note-row{display:flex;gap:8px;padding:0 14px 12px;}
+.btn-note-v{background:#172033;border:1px solid #2563eb;color:#60a5fa;padding:13px 14px;font-size:14px;border-radius:12px;cursor:pointer;transition:all .15s;}
+.btn-note-g{background:#1e1028;border:1px solid #db2777;color:#f472b6;padding:13px 14px;font-size:14px;border-radius:12px;cursor:pointer;transition:all .15s;}
+.btn-note-v:hover,.btn-note-g:hover{filter:brightness(1.2);}
+.note-compose{background:#0f172a;border:1px solid #1e293b;border-radius:20px;width:100%;max-width:420px;padding:18px;}
+.note-compose-title{font-size:14px;font-weight:800;margin-bottom:10px;}
+.note-compose textarea{background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:10px 13px;font-size:14px;font-family:'Inter',sans-serif;outline:none;width:100%;resize:none;height:80px;transition:border-color .15s;}
+.note-compose textarea:focus{border-color:#6366f1;}
+.note-compose-actions{display:flex;gap:8px;margin-top:12px;justify-content:flex-end;}
+.note-popup-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:400;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;padding:20px;}
+.note-popup-overlay.open{opacity:1;pointer-events:all;}
+.note-popup{background:#0f172a;border:1px solid #334155;border-radius:22px;max-width:360px;width:100%;padding:26px 22px;text-align:center;transform:scale(.85) translateY(10px);transition:transform .3s cubic-bezier(.25,1.4,.4,1);box-shadow:0 20px 60px rgba(0,0,0,.6);}
+.note-popup-overlay.open .note-popup{transform:scale(1) translateY(0);}
+.note-popup-icon{font-size:34px;margin-bottom:8px;}
+.note-popup-from{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;}
+.note-popup-text{font-size:16px;font-weight:600;color:#e2e8f0;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin-bottom:18px;}
+.note-popup-close{background:linear-gradient(90deg,#60a5fa,#f472b6);border:none;color:#0f172a;font-weight:800;width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:18px;display:inline-flex;align-items:center;justify-content:center;}
+.note-popup-actions{display:flex;align-items:center;justify-content:center;gap:14px;}
+.note-popup-unread{background:transparent;border:1px solid #334155;color:#64748b;font-size:11px;font-weight:600;padding:0 16px;height:46px;border-radius:14px;cursor:pointer;letter-spacing:.02em;transition:all .15s;}
+.note-popup-unread:hover{border-color:#64748b;color:#94a3b8;}
+
+/* ════ PERIOD TRACKER ════ */
+.period-card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:12px 14px;margin-bottom:14px;}
+.period-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.period-title{font-size:12px;font-weight:800;color:#f472b6;}
+.period-nav{display:flex;align-items:center;gap:6px;}
+.period-nav button{background:#172033;border:1px solid #2a3a50;color:#94a3b8;width:20px;height:20px;border-radius:6px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;}
+.period-nav button:hover{border-color:#db2777;color:#f9a8d4;}
+.period-month-lbl{font-size:10px;font-weight:700;color:#cbd5e1;min-width:64px;text-align:center;}
+.period-summary{display:flex;gap:6px;margin-bottom:10px;}
+.period-stat{flex:1;background:#070e1a;border:1px solid #1e293b;border-radius:10px;padding:6px 4px;text-align:center;}
+.period-stat-val{font-size:12px;font-weight:800;color:#f9a8d4;font-family:'JetBrains Mono',monospace;}
+.period-stat-lbl{font-size:7.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#4b6175;margin-top:1px;}
+.period-cal-wrap{max-width:230px;margin:0 auto;}
+.period-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.period-dow{font-size:8px;font-weight:700;color:#475569;text-align:center;padding-bottom:2px;letter-spacing:.03em;}
+.period-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:600;color:#64748b;border-radius:6px;cursor:pointer;position:relative;background:#0a1424;border:1px solid transparent;transition:all .12s;}
+.period-day:hover{border-color:#334155;}
+.period-day.empty{visibility:hidden;cursor:default;}
+.period-day.is-period{background:#db2777;color:#fff;font-weight:800;}
+.period-day.is-predicted{border:1.5px dashed #f472b6;color:#f9a8d4;}
+.period-day.is-today{box-shadow:0 0 0 1.5px #a78bfa inset;}
+.period-legend{display:flex;gap:12px;margin-top:8px;justify-content:center;flex-wrap:wrap;}
+.period-legend-item{display:flex;align-items:center;gap:4px;font-size:9px;color:#64748b;}
+.period-legend-dot{width:8px;height:8px;border-radius:3px;flex-shrink:0;}
+
+/* ════ YOU TAG + STREAK BADGE ════ */
+.you-tag{font-size:9px;font-weight:800;color:#475569;margin-left:6px;letter-spacing:.08em;vertical-align:middle;}
+.streak-badge{display:none;align-items:center;gap:3px;font-size:10px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:20px;padding:2px 8px;margin-top:5px;letter-spacing:.02em;width:fit-content;}
+
+/* ════ IDENTITY OVERLAY (device selection) ════ */
+.identity-name{font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;margin-bottom:24px;text-align:center;padding:0 30px;}
+.identity-choices{display:flex;gap:14px;}
+.identity-note{margin-top:20px;font-size:11px;color:#475569;max-width:270px;text-align:center;padding:0 20px;line-height:1.5;}
+
+/* ── animations ── */
+@keyframes slideUp{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.slide-up{animation:slideUp .15s ease;}
+
+/* ── mobile ── */
+@media(max-width:480px){
+  body{padding:10px;}
+  .study-timer{font-size:22px;}
+  .pie-wrap{width:110px;height:110px;}
+  .pie-wrap svg{width:110px;height:110px;}
+  .pie-pct{font-size:17px;}
+}
+
+/* ── desktop ── */
+@media(min-width:768px){
+  body{padding:28px 24px;}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 15% 10%,rgba(37,99,235,.06) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 85% 90%,rgba(219,39,119,.05) 0%,transparent 55%);pointer-events:none;z-index:0;}
+  .page{max-width:1080px;position:relative;z-index:1;}
+  .user-cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+  .user-cards-grid .card{margin-bottom:0;}
+  .charts-row{margin-bottom:16px;}
+  .pie-wrap{width:150px;height:150px;}
+  .pie-wrap svg{width:150px;height:150px;}
+  .pie-pct{font-size:24px;}
+  .card{transition:border-color .2s;}
+  .card:hover{border-color:#1e293b;}
+  .modal-overlay{align-items:center;}
+  .modal{border-radius:20px;max-width:500px;max-height:78dvh;}
+  .modal-handle{display:none;}
+}
+
+/* ── calendar + confidence ── */
+.daily-btns{display:flex;gap:6px;}
+.cal-footer{flex-wrap:wrap;}
+.cal-footer #modal-inp{flex:1 1 100%;}
+.cal-time,.cal-rep,.conf-sel{background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:9px;padding:7px 8px;font-size:12px;font-family:'Inter',sans-serif;outline:none;}
+.cal-time{width:106px;font-family:'JetBrains Mono',monospace;}
+.cal-rep{flex:1;}
+.cal-head{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.cal-month{flex:1;font-weight:700;font-size:14px;color:#e2e8f0;}
+.cal-nav{background:#172033;border:1px solid #334155;color:#94a3b8;border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer;font-family:inherit;}
+.cal-dow,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-dow div{text-align:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:#475569;padding:2px 0;}
+.cal-cell{background:#0b1220;border:1px solid #1e293b;border-radius:8px;min-height:46px;padding:4px 5px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;}
+.cal-cell.oth{opacity:.35;}
+.cal-cell.today{border-color:var(--cal-c);}
+.cal-cell.sel{background:var(--cal-bg);border-color:var(--cal-c);}
+.cal-dots{display:flex;gap:2px;flex-wrap:wrap;}
+.cal-dot{width:5px;height:5px;border-radius:50%;background:var(--cal-c);}
+.cal-dot.dn{opacity:.3;}
+.cal-day{margin:14px 0 8px;font-size:12px;font-weight:700;color:#e2e8f0;}
+.cal-tm{font-size:10px;color:#64748b;font-family:'JetBrains Mono',monospace;min-width:52px;}
+.conf-tools{padding:10px 16px 0;display:flex;flex-direction:column;gap:8px;}
+.conf-seg{display:flex;gap:4px;flex-wrap:wrap;}
+.conf-seg button{background:#172033;border:1px solid #334155;color:#94a3b8;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;}
+.conf-seg button.on{background:rgba(37,99,235,.2);border-color:#2563eb;color:#93c5fd;}
+.conf-grp{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#475569;margin:12px 0 6px;}
+.conf-grp.s{color:#94a3b8;font-size:11px;}
+.conf-row{display:grid;grid-template-columns:1fr 100px 30px 42px;gap:8px;align-items:center;padding:8px 10px;border:1px solid #1e293b;border-radius:10px;margin-bottom:5px;}
+.conf-n{font-size:13px;color:#cbd5e1;line-height:1.3;}
+.conf-n i{font-style:normal;color:#475569;margin-right:5px;font-size:11px;}
+.conf-n small{display:block;font-size:10px;color:#475569;margin-top:1px;}
+.conf-chip{font-size:9px;font-weight:700;color:#64748b;border:1px solid #334155;border-radius:999px;padding:0 6px;margin-left:6px;}
+.conf-row output{font-weight:800;font-size:12px;text-align:center;border-radius:6px;padding:2px 0;background:#1e293b;color:#64748b;}
+.conf-row.on output{color:#fff;}
+.conf-row input[type=range]{width:100%;accent-color:#2563eb;}
+.conf-seg:empty{display:none;}
+#conf-sub{color:#94a3b8!important;}
+.conf-row.done{border-color:#15803d;background:rgba(34,197,94,.07);}
+.conf-done{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:#94a3b8;cursor:pointer;}
+.conf-done input{width:18px;height:18px;accent-color:#22c55e;cursor:pointer;}
+@media(max-width:480px){.conf-row{grid-template-columns:1fr 72px 28px 40px;gap:6px;}}
+.conf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 16px 0;}
+.conf-stat{background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:6px 8px;min-width:0;}
+.conf-stat b{display:block;font-size:17px;font-weight:800;color:#475569;line-height:1.2;}
+.conf-stat span{display:block;font-size:9px;color:#64748b;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.conf-bar{height:3px;background:#1e293b;border-radius:2px;margin-top:5px;overflow:hidden;}
+.conf-bar i{display:block;height:100%;background:#2563eb;}
+.conf-g .conf-seg button.on{background:rgba(219,39,119,.2);border-color:#db2777;color:#f9a8d4;}
+.conf-g .conf-row input[type=range]{accent-color:#db2777;}
+.conf-g .conf-bar i{background:#db2777;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px;">
+    <h1 style="font-size:20px;font-weight:800;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.01em;">Our Study Space 🌌</h1>
+    <a class="btn-dock" href="wrapped.html" style="margin-left:auto;text-decoration:none;">🎁 2026 Wrapped</a>
+    <button class="btn-dock" onclick="openIdentityPicker()" title="Switch device identity">🪪 <span id="identity-label">Set device</span></button>
+  </div>
+
+  <!-- ════ EXAM COUNTDOWNS ════ -->
+  <div class="exam-row">
+    <div class="exam-mini">
+      <div class="exam-mini-title" style="background:linear-gradient(90deg,#f59e0b,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">🎯 UCEED</div>
+      <div id="uceed-days" class="exam-mini-days" style="background:linear-gradient(90deg,#f59e0b,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">—</div>
+      <div class="exam-mini-date">Jan 17, 2027</div>
+      <div class="exam-mini-label">days left</div>
+    </div>
+
+    <div class="exam-mini">
+      <div class="exam-mini-title" style="background:linear-gradient(90deg,#34d399,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">🎨 NID</div>
+      <div id="nid-days" class="exam-mini-days" style="background:linear-gradient(90deg,#34d399,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">—</div>
+      <div class="exam-mini-date">Dec 20, 2026</div>
+      <div class="exam-mini-label">days left</div>
+    </div>
+
+    <div class="exam-mini">
+      <div class="exam-mini-title" style="background:linear-gradient(90deg,#f87171,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">📐 JEE Mains</div>
+      <div id="jeemain-days" class="exam-mini-days" style="background:linear-gradient(90deg,#f87171,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">—</div>
+      <div class="exam-mini-date">Jan 20, 2027</div>
+      <div class="exam-mini-label">days left · Session 2: Apr 2</div>
+    </div>
+
+    <div class="exam-mini">
+      <div class="exam-mini-title" style="background:linear-gradient(90deg,#fb923c,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">🏛️ JEE Advanced</div>
+      <div id="jeeadv-days" class="exam-mini-days" style="background:linear-gradient(90deg,#fb923c,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">—</div>
+      <div class="exam-mini-date">May 23, 2027</div>
+      <div class="exam-mini-label">days left</div>
+    </div>
+  </div>
+
+  <!-- ════ WORDLE — TODAY'S WINNER ════ -->
+  <div class="wordle-card">
+    <div class="wordle-top">
+      <div>
+        <div class="wordle-title">🟩 Wordle</div>
+        <div id="wordle-sub" class="wordle-sub">Today's winner</div>
+      </div>
+      <div class="wordle-btns">
+        <button id="wordle-btn-Vedant" class="wordle-btn wv" onclick="setWordleWinner('Vedant')">Nightfury</button>
+        <button id="wordle-btn-Girlfriend" class="wordle-btn wg" onclick="setWordleWinner('Girlfriend')">Lightfury</button>
+      </div>
+    </div>
+    <div class="wordle-board">
+      <div id="wb-Vedant" class="wb-cell wv"><span class="wb-name">Nightfury</span><span id="wb-num-Vedant" class="wb-num">0</span></div>
+      <div class="wb-vs">vs</div>
+      <div id="wb-Girlfriend" class="wb-cell wg"><span class="wb-name">Lightfury</span><span id="wb-num-Girlfriend" class="wb-num">0</span></div>
+    </div>
+  </div>
+
+  <!-- ════ USER CARDS ════ -->
+  <div class="user-cards-grid" style="margin-bottom:14px;">
+
+  <!-- NIGHTFURY (blue / Vedant) -->
+  <div id="card-Vedant" class="card">
+    <div class="card-header">
+      <div>
+        <div class="user-name-v">Nightfury<span id="you-tag-Vedant" class="you-tag"></span></div>
+        <div id="status-Vedant" class="status-pill" style="margin-top:4px;">
+          <span class="status-dot"></span><span id="status-txt-Vedant">Offline</span>
+        </div>
+        <div id="streak-Vedant" class="streak-badge"></div>
+      </div>
+      <div class="header-right">
+        <button class="btn-dock" onclick="openDockMode('Vedant')" title="Dock mode">⛶ Dock</button>
+        <div id="time-Vedant" class="study-timer">00:00:00</div>
+        <div class="adj-row">
+          <button class="adj-btn" onclick="adjustStudy('Vedant',-300)" title="Remove 5 minutes">−5m</button>
+          <button class="adj-btn" onclick="adjustStudy('Vedant',300)" title="Add 5 minutes">+5m</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live activity row -->
+    <div class="activity-row" id="arow-Vedant">
+      <div class="activity-icon" id="aicon-Vedant">💤</div>
+      <div class="activity-info">
+        <div class="activity-name empty" id="aname-Vedant">Nothing set</div>
+        <div class="activity-elapsed" id="aelapsed-Vedant"></div>
+      </div>
+      <div class="activity-actions">
+        <button class="btn-icon" id="aclear-Vedant" onclick="clearNowDoing('Vedant')" style="display:none;" title="Clear">✕</button>
+      </div>
+    </div>
+
+    <!-- Quick-set chips -->
+    <div class="quick-set">
+      <div class="quick-chips" id="chips-Vedant">
+        <span class="chip chip-v" onclick="setActivity('Vedant','🏫 In School')">🏫 School</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','🏋️ Exercise')">🏋️ Exercise</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','🎮 Gaming')">🎮 Gaming</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','😴 Sleeping')">😴 Sleep</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','🍽️ Eating')">🍽️ Eat</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','😌 Chilling')">😌 Chill</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','🚻 Washroom')">🚻 Washroom</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','🚶 Walk')">🚶 Walk</span>
+        <span class="chip chip-v" onclick="setActivity('Vedant','🛁 Bathing')">🛁 Bathing</span>
+        <span class="chip chip-v" onclick="showCustom('Vedant')">✏️</span>
+      </div>
+      <div class="chip-custom" id="custom-Vedant">
+        <input type="text" id="custom-inp-Vedant" placeholder="Custom activity…" maxlength="60" onkeydown="if(event.key==='Enter')submitCustom('Vedant')">
+        <button class="btn btn-set" onclick="submitCustom('Vedant')">Set</button>
+      </div>
+    </div>
+
+    <!-- Daily tasks -->
+    <div class="daily-section">
+      <div class="daily-header">
+        <span class="label">Today's tasks</span>
+        <div class="daily-btns">
+          <button class="btn-master" onclick="openConf('Vedant')">📈 Confidence</button>
+          <button class="btn-master" onclick="openModal('Vedant')">
+          <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Calendar
+        </button>
+        </div>
+      </div>
+      <div id="daily-Vedant"><div class="empty-state">No tasks added yet</div></div>
+    </div>
+    <div class="note-row">
+      <button id="btn-Vedant" class="btn btn-study-v" style="flex:1;padding:13px;font-size:14px;border-radius:12px;" onclick="handleToggle('Vedant')">▶ Start Studying</button>
+      <button class="btn-note-v" onclick="openNoteCompose('Vedant')" title="Send a note to Lightfury">💌</button>
+    </div>
+  </div>
+
+  <!-- LIGHTFURY (pink / Girlfriend) -->
+  <div id="card-Girlfriend" class="card">
+    <div class="card-header">
+      <div>
+        <div class="user-name-g">Lightfury<span id="you-tag-Girlfriend" class="you-tag"></span></div>
+        <div id="status-Girlfriend" class="status-pill" style="margin-top:4px;">
+          <span class="status-dot"></span><span id="status-txt-Girlfriend">Offline</span>
+        </div>
+        <div id="streak-Girlfriend" class="streak-badge"></div>
+      </div>
+      <div class="header-right">
+        <button class="btn-dock" onclick="openDockMode('Girlfriend')" title="Dock mode">⛶ Dock</button>
+        <div id="time-Girlfriend" class="study-timer">00:00:00</div>
+        <div class="adj-row">
+          <button class="adj-btn" onclick="adjustStudy('Girlfriend',-300)" title="Remove 5 minutes">−5m</button>
+          <button class="adj-btn" onclick="adjustStudy('Girlfriend',300)" title="Add 5 minutes">+5m</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live activity row -->
+    <div class="activity-row" id="arow-Girlfriend">
+      <div class="activity-icon" id="aicon-Girlfriend">💤</div>
+      <div class="activity-info">
+        <div class="activity-name empty" id="aname-Girlfriend">Nothing set</div>
+        <div class="activity-elapsed" id="aelapsed-Girlfriend"></div>
+      </div>
+      <div class="activity-actions">
+        <button class="btn-icon" id="aclear-Girlfriend" onclick="clearNowDoing('Girlfriend')" style="display:none;" title="Clear">✕</button>
+      </div>
+    </div>
+
+    <!-- Quick-set chips -->
+    <div class="quick-set">
+      <div class="quick-chips" id="chips-Girlfriend">
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','🏫 In School')">🏫 School</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','🏋️ Exercise')">🏋️ Exercise</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','📺 K-Drama')">📺 K-Drama</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','😴 Sleeping')">😴 Sleep</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','🍽️ Eating')">🍽️ Eat</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','😌 Chilling')">😌 Chill</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','🚻 Washroom')">🚻 Washroom</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','🚶 Walk')">🚶 Walk</span>
+        <span class="chip chip-g" onclick="setActivity('Girlfriend','🛁 Bathing')">🛁 Bathing</span>
+        <span class="chip chip-g" onclick="showCustom('Girlfriend')">✏️</span>
+      </div>
+      <div class="chip-custom" id="custom-Girlfriend">
+        <input type="text" id="custom-inp-Girlfriend" placeholder="Custom activity…" maxlength="60" onkeydown="if(event.key==='Enter')submitCustom('Girlfriend')">
+        <button class="btn btn-set" onclick="submitCustom('Girlfriend')">Set</button>
+      </div>
+    </div>
+
+    <!-- Daily tasks -->
+    <div class="daily-section">
+      <div class="daily-header">
+        <span class="label">Today's tasks</span>
+        <div class="daily-btns">
+          <button class="btn-master" onclick="openConf('Girlfriend')">📈 Confidence</button>
+          <button class="btn-master" onclick="openModal('Girlfriend')">
+          <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Calendar
+        </button>
+        </div>
+      </div>
+      <div id="daily-Girlfriend"><div class="empty-state">No tasks added yet</div></div>
+    </div>
+    <div class="note-row">
+      <button id="btn-Girlfriend" class="btn btn-study-g" style="flex:1;padding:13px;font-size:14px;border-radius:12px;" onclick="handleToggle('Girlfriend')">▶ Start Studying</button>
+      <button class="btn-note-g" onclick="openNoteCompose('Girlfriend')" title="Send a note to Nightfury">💌</button>
+    </div>
+  </div>
+
+  </div><!-- /user-cards-grid -->
+
+  <!-- ════ PIE CHARTS ════ -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px;">
+    <div class="label">Today's Breakdown</div>
+    <div id="chart-time" style="font-size:9px;color:#334155;"></div>
+  </div>
+  <div class="charts-row">
+    <div class="pie-card">
+      <div class="pie-name" style="color:#60a5fa;">Nightfury</div>
+      <div class="pie-wrap">
+        <svg id="pie-svg-Vedant" viewBox="0 0 140 140"></svg>
+        <div class="pie-center">
+          <div id="pie-pct-Vedant" class="pie-pct" style="color:#60a5fa;">0%</div>
+          <div class="pie-pct-label">tracked</div>
+        </div>
+      </div>
+      <div class="pie-legend" id="pie-legend-Vedant"></div>
+    </div>
+    <div class="pie-card">
+      <div class="pie-name" style="color:#f472b6;">Lightfury</div>
+      <div class="pie-wrap">
+        <svg id="pie-svg-Girlfriend" viewBox="0 0 140 140"></svg>
+        <div class="pie-center">
+          <div id="pie-pct-Girlfriend" class="pie-pct" style="color:#f472b6;">0%</div>
+          <div class="pie-pct-label">tracked</div>
+        </div>
+      </div>
+      <div class="pie-legend" id="pie-legend-Girlfriend"></div>
+    </div>
+  </div>
+
+  <!-- ════ WEEKLY STUDY GRAPH ════ -->
+  <div class="graph-card">
+    <div class="graph-header">
+      <div class="label">Study Time — Last 7 Days</div>
+      <div class="graph-legend">
+        <span class="graph-legend-item"><span class="graph-legend-dot" style="background:#60a5fa;"></span>Nightfury</span>
+        <span class="graph-legend-item"><span class="graph-legend-dot" style="background:#f472b6;"></span>Lightfury</span>
+      </div>
+    </div>
+    <svg id="graph-svg" viewBox="0 0 340 100"></svg>
+  </div>
+
+  <!-- ════ PERIOD TRACKER (Lightfury) ════ -->
+  <div class="period-card">
+    <div class="period-header">
+      <div class="period-title">🌸 Lightfury's Cycle</div>
+      <div class="period-nav">
+        <button onclick="periodShiftMonth(-1)">‹</button>
+        <div class="period-month-lbl" id="period-month-lbl">—</div>
+        <button onclick="periodShiftMonth(1)">›</button>
+      </div>
+    </div>
+    <div class="period-summary">
+      <div class="period-stat">
+        <div class="period-stat-val" id="period-next-date">—</div>
+        <div class="period-stat-lbl">Next</div>
+      </div>
+      <div class="period-stat">
+        <div class="period-stat-val" id="period-days-away">—</div>
+        <div class="period-stat-lbl">Away</div>
+      </div>
+      <div class="period-stat">
+        <div class="period-stat-val" id="period-avg-cycle">—</div>
+        <div class="period-stat-lbl">Avg</div>
+      </div>
+    </div>
+    <div class="period-cal-wrap">
+      <div class="period-cal" id="period-dow-row"></div>
+      <div class="period-cal" id="period-cal-grid"></div>
+    </div>
+    <div class="period-legend">
+      <div class="period-legend-item"><div class="period-legend-dot" style="background:#db2777;"></div>Logged</div>
+      <div class="period-legend-item"><div class="period-legend-dot" style="background:transparent;border:1.5px dashed #f472b6;"></div>Predicted</div>
+    </div>
+  </div>
+
+  <!-- ════ DAYS TOGETHER ════ -->
+  <div class="together-card">
+    <div>
+      <div class="together-title">Days Together</div>
+      <div class="together-sub">Since Oct 6, 2024</div>
+      <div id="together-days" class="together-days">—</div>
+    </div>
+    <div class="together-heart">💞</div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- ════ CALENDAR MODAL ════ -->
+<div id="modal-overlay" class="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div>
+        <div id="modal-title" class="modal-title">Calendar</div>
+        <div id="modal-sub" style="font-size:10px;color:#334155;margin-top:2px;"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer cal-footer">
+      <input type="text" id="modal-inp" placeholder="Add to the selected day…" maxlength="100" onkeydown="if(event.key==='Enter')addCalEvent()">
+      <input type="time" id="cal-time" class="cal-time" aria-label="Time (optional)">
+      <select id="cal-rep" class="cal-rep" aria-label="Repeat">
+        <option value="1">Once</option><option value="4">Weekly ×4</option><option value="8">Weekly ×8</option><option value="12">Weekly ×12</option>
+      </select>
+      <button class="btn btn-add-v" id="modal-add-btn" onclick="addCalEvent()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CONFIDENCE MODAL (Nightfury) ════ -->
+<div id="conf-overlay" class="modal-overlay" onclick="if(event.target===this)closeConf()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div>
+        <div id="conf-title" class="modal-title" style="color:#60a5fa;">Confidence ⚡</div>
+        <div id="conf-sub" style="font-size:10px;color:#334155;margin-top:2px;"></div>
+      </div>
+      <button class="modal-close" onclick="closeConf()">✕</button>
+    </div>
+    <div class="conf-tools">
+      <div class="conf-seg" id="conf-sets"></div>
+      <div class="conf-seg" id="conf-subj"></div>
+      <select id="conf-sort" class="conf-sel" aria-label="Order by">
+        <option value="order">Syllabus order</option>
+        <option value="low">Least confident first</option>
+        <option value="high">Most confident first</option>
+      </select>
+    </div>
+    <div class="conf-stats" id="conf-stats"></div>
+    <div class="modal-body" id="conf-body"></div>
+  </div>
+</div>
+
+<!-- ════ NOTE COMPOSE MODAL ════ -->
+<div id="note-compose-overlay" class="modal-overlay" onclick="if(event.target===this)closeNoteCompose()">
+  <div class="note-compose" onclick="event.stopPropagation()">
+    <div class="note-compose-title" id="note-compose-title">Send a note</div>
+    <textarea id="note-compose-text" maxlength="300" placeholder="Say something sweet…"></textarea>
+    <div class="note-compose-actions">
+      <button class="btn btn-set" onclick="closeNoteCompose()">Cancel</button>
+      <button class="btn btn-add-g" id="note-compose-send" onclick="sendNote()">Send 💌</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ NOTE POPUP ════ -->
+<div id="note-popup-overlay" class="note-popup-overlay">
+  <div class="note-popup">
+    <div class="note-popup-icon">💌</div>
+    <div class="note-popup-from" id="note-popup-from"></div>
+    <div class="note-popup-text" id="note-popup-text"></div>
+    <div class="note-popup-actions">
+      <button class="note-popup-unread" onclick="leaveNoteUnread()">Leave on unread</button>
+      <button class="note-popup-close" onclick="closeNotePopup()">❤️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ DOCK MODE ════ -->
+<div id="dock-overlay" class="dock-overlay">
+  <button class="dock-exit" onclick="closeDockMode()">✕</button>
+  <div class="dock-name" id="dock-name">—</div>
+  <div class="dock-timer" id="dock-timer">00:00:00</div>
+  <div class="dock-status" id="dock-status">Offline</div>
+  <button class="dock-btn" id="dock-btn" onclick="dockToggle()">▶ Start</button>
+</div>
+
+<!-- ════ DEVICE IDENTITY OVERLAY ════ -->
+<div id="identity-overlay" class="dock-overlay" style="z-index:500;">
+  <button class="dock-exit" id="identity-close-btn" onclick="closeIdentityPicker()" style="display:none;">✕</button>
+  <div class="identity-name">Who's using this device?</div>
+  <div class="identity-choices">
+    <button class="dock-btn v" onclick="chooseIdentity('Vedant')">⚡ Nightfury</button>
+    <button class="dock-btn g" onclick="chooseIdentity('Girlfriend')">🌸 Lightfury</button>
+  </div>
+  <div class="identity-note">This just tells the app who's on this phone/laptop, so notes go to the right person and your status updates are labeled correctly. You can switch it anytime from the 🪪 button up top.</div>
+</div>
+
+<script>
+// ════════════════════════════════
+// SUPABASE — with Realtime enabled
+// ════════════════════════════════
+const SUPABASE_URL = "https://ganihuchivtmynorgcgc.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhbmlodWNoaXZ0bXlub3JnY2djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzY1MTYsImV4cCI6MjA5NzAxMjUxNn0.cJTXzPmV_KkP5Vl25R7c2iOPA2SNbLe3Cn7hVUv4Yz0";
+const _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  realtime: { params: { eventsPerSecond: 10 } }
+});
+
+// ════════════════════════════════
+// STATE
+// ════════════════════════════════
+// Device identity — the ONE thing that lives in localStorage. Everything
+// study/status/todo related still lives in Supabase; this just tells this
+// particular phone/laptop which of the two people is using it, so notes and
+// popups go to the right place. Nothing else is ever read from localStorage.
+let IDENTITY = null; // 'Vedant' | 'Girlfriend' | null
+const USERS = ['Vedant','Girlfriend'];
+const STUDY_ACT = '📚 Studying';
+const STREAK_SECONDS = 4.5*3600; // 16200 — daily study threshold for the streak badge
+
+let calendars    = { Vedant:[], Girlfriend:[] };   // per-person schedule items {id,date,time,text,done}
+let calSel=null, calView=null;                       // selected day + visible month in the calendar modal
+let confData = { Vedant:{jee:{},boards:{}}, Girlfriend:{jee:{},boards:{}} };   // 0–10 confidence scores per person per syllabus
+// liveStatus[u] = { activity: string|null, segment_start: iso string|null }
+// mirrors the `user_status` table — the single source of truth for "what is
+// this person doing right now", independent of which calendar/app day it is.
+let liveStatus = {
+  Vedant:    { activity:null, segment_start:null, activity_started_at:null },
+  Girlfriend:{ activity:null, segment_start:null, activity_started_at:null }
+};
+// todayData[u] = { study_seconds, activity_seconds:{act:secs}, daily_todos:[] }
+// — this is exactly (and only) the row for the CURRENT app-day in `day_data`.
+let todayData = {
+  Vedant:    { study_seconds:0, activity_seconds:{}, daily_todos:[] },
+  Girlfriend:{ study_seconds:0, activity_seconds:{}, daily_todos:[] }
+};
+// historyData[u][dayKey] = study_seconds for that app-day (last ~30 days), used
+// for the weekly graph and the streak badge. Every day's entry is that day's
+// own row — nothing is ever copied, carried over, or zeroed out client-side.
+let historyData = { Vedant:{}, Girlfriend:{} };
+let currentDayKey = null;
+let currentModalUser = null;
+
+const ACT_COLORS = {
+  '📚 Studying': '#6366f1',
+  '🏫 In School':'#0ea5e9',
+  '🏋️ Exercise': '#f97316',
+  '🎮 Gaming':   '#22d3ee',
+  '😴 Sleeping': '#8b5cf6',
+  '🍽️ Eating':  '#f59e0b',
+  '😌 Chilling': '#10b981',
+  '🚻 Washroom': '#64748b',
+  '🚶 Walk':     '#84cc16',
+  '🛁 Bathing':  '#38bdf8',
+  '📺 K-Drama':  '#ec4899',
+};
+const UNTRACKED_COLOR = '#1a2540';
+
+function actColor(a){ return ACT_COLORS[a]||'#7c3aed'; }
+function actEmoji(a){
+  const map={'📚':'📚','🏫':'🏫','🏋':'🏋️','🎮':'🎮','😴':'😴','🍽':'🍽️','😌':'😌','🚻':'🚻','🚶':'🚶','🛁':'🛁','📺':'📺'};
+  if(!a) return '💤';
+  const first=[...a][0];
+  return map[first]||'✨';
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function escH(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtTime(s){ const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60; return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`; }
+function fmtHM(s){ const h=Math.floor(s/3600),m=Math.floor((s%3600)/60); return h>0?`${h}h ${m}m`:`${m}m`; }
+function fmtElapsed(ms){
+  const s=Math.floor(ms/1000);
+  if(s<60) return `${s}s`;
+  const m=Math.floor(s/60),h=Math.floor(m/60);
+  return h>0?`${h}h ${m%60}m`:`${m}m`;
+}
+function todayStart(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function dstr(d){ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+function daysAgoDate(n){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-n); return d; }
+
+// ════════════════════════════════
+// APP-DAY BOUNDARY — a "day" starts at 1:30 AM, not midnight.
+// 12:45 AM still belongs to the previous app-day; 1:31 AM belongs to the new one.
+// This is the ONLY definition of "day" anywhere in the app (storage, display,
+// graph, streak) — there is no separate calendar-day logic to drift out of sync.
+// ════════════════════════════════
+function appDayKey(d=new Date()){
+  const dt=new Date(d);
+  if(dt.getHours()<1||(dt.getHours()===1&&dt.getMinutes()<30)) dt.setDate(dt.getDate()-1);
+  return dstr(dt);
+}
+function appDayBoundary(dayKey){
+  // the exact instant (as a local Date) that dayKey's app-day begins: 1:30 AM
+  const [y,m,day]=dayKey.split('-').map(Number);
+  return new Date(y,m-1,day,1,30,0,0);
+}
+
+// ════════════════════════════════
+// LIVE TOTALS — combine the stored (flushed) total for today with whatever
+// portion of the currently-running segment falls within today's boundary.
+// This is what makes the header timer / pie / graph accurate to the second
+// WITHOUT needing a client-driven "reset" — a new day's numbers are just the
+// (still-empty, until written) row for that day's key.
+// ════════════════════════════════
+// Manual ±5 min nudges: shown instantly (pending), kept visible while the
+// database write is in flight, then folded into todayData once it lands.
+const adjPending  = { Vedant:0, Girlfriend:0 };
+const adjInflight = { Vedant:0, Girlfriend:0 };
+const adjTimer    = {};
+function liveStudySecondsToday(u){
+  let secs = (todayData[u]?.study_seconds || 0) + adjPending[u] + adjInflight[u];
+  const ls = liveStatus[u];
+  if(ls && ls.activity===STUDY_ACT && ls.segment_start){
+    const boundary=appDayBoundary(currentDayKey);
+    const start=new Date(ls.segment_start);
+    const effStart = start>boundary ? start : boundary;
+    const now=new Date();
+    if(now>effStart) secs += Math.floor((now-effStart)/1000);
+  }
+  return secs;
+}
+function buildAgg(u){
+  const agg = { ...(todayData[u]?.activity_seconds||{}) };
+  const ls = liveStatus[u];
+  if(ls && ls.activity && ls.activity!==STUDY_ACT && ls.segment_start){
+    const boundary=appDayBoundary(currentDayKey);
+    const start=new Date(ls.segment_start);
+    const effStart = start>boundary ? start : boundary;
+    const now=new Date();
+    if(now>effStart){
+      const live=Math.floor((now-effStart)/1000);
+      if(live>0) agg[ls.activity]=(agg[ls.activity]||0)+live;
+    }
+  }
+  agg[STUDY_ACT]=liveStudySecondsToday(u);
+  return agg;
+}
+
+// ════════════════════════════════
+// SECOND TICK — pure local, no network
+// ════════════════════════════════
+setInterval(()=>{
+  USERS.forEach(u=>{
+    document.getElementById(`time-${u}`).textContent=fmtTime(liveStudySecondsToday(u));
+
+    const ls=liveStatus[u];
+    const elEl=document.getElementById(`aelapsed-${u}`);
+    if(ls&&ls.activity&&ls.activity_started_at){
+      elEl.textContent=fmtElapsed(Date.now()-new Date(ls.activity_started_at).getTime());
+      elEl.className='activity-elapsed live';
+    } else {
+      elEl.textContent=''; elEl.className='activity-elapsed';
+    }
+    if(ls&&ls.activity) renderPie(u);
+
+    if(dockUser===u) renderDockMode();
+  });
+  updateAllStreakBadges();
+},1000);
+
+// ════════════════════════════════
+// RENDER — activity row + card UI
+// ════════════════════════════════
+function renderActivityRow(u){
+  const ls=liveStatus[u]||{};
+  const iconEl=document.getElementById(`aicon-${u}`);
+  const nameEl=document.getElementById(`aname-${u}`);
+  const clearEl=document.getElementById(`aclear-${u}`);
+  const chipsEl=document.getElementById(`chips-${u}`);
+  if(ls.activity){
+    iconEl.textContent=actEmoji(ls.activity);
+    nameEl.textContent=ls.activity;
+    nameEl.className='activity-name';
+    clearEl.style.display='block';
+    chipsEl.querySelectorAll('.chip').forEach(c=>{
+      c.classList.remove('chip-active-v','chip-active-g');
+      if(c.textContent.trim().startsWith(actEmoji(ls.activity)))
+        c.classList.add(u==='Vedant'?'chip-active-v':'chip-active-g');
+    });
+  } else {
+    iconEl.textContent='💤';
+    nameEl.textContent='Nothing set';
+    nameEl.className='activity-name empty';
+    clearEl.style.display='none';
+    chipsEl.querySelectorAll('.chip').forEach(c=>c.classList.remove('chip-active-v','chip-active-g'));
+  }
+}
+
+function updateCardUI(u){
+  const ls=liveStatus[u]||{};
+  const card=document.getElementById(`card-${u}`);
+  const statusPill=document.getElementById(`status-${u}`);
+  const statusTxt=document.getElementById(`status-txt-${u}`);
+  const btn=document.getElementById(`btn-${u}`);
+  const isV=u==='Vedant';
+  const isStudying=ls.activity===STUDY_ACT;
+  if(isStudying){
+    statusPill.className='status-pill live';
+    statusTxt.textContent='Studying Live';
+    card.className='card '+(isV?'active-v':'active-g');
+  } else if(ls.activity){
+    statusPill.className='status-pill live';
+    statusTxt.textContent=ls.activity.replace(/^\S+\s/,''); // strip emoji
+    card.className='card';
+  } else {
+    statusPill.className='status-pill';
+    statusTxt.textContent='Offline';
+    card.className='card';
+  }
+  if(isStudying){
+    btn.textContent='⏸ Pause Studying';
+    btn.className=`btn ${isV?'btn-study-v':'btn-study-g'} active`;
+  } else {
+    btn.textContent='▶ Start Studying';
+    btn.className=`btn ${isV?'btn-study-v':'btn-study-g'}`;
+  }
+}
+
+// ════════════════════════════════
+// APP_STATE — upsert with full error visibility
+// ════════════════════════════════
+async function setState(key, value){
+  const str = (value===null||value===undefined) ? 'null' : JSON.stringify(value);
+  const { data, error } = await _sb
+    .from('app_state')
+    .upsert({ key, value: str }, { onConflict: 'key' })
+    .select();
+  if(error){
+    console.error(`❌ setState FAILED [${key}]:`, error.message, error.details, error.hint);
+    // Fallback: try plain insert in case upsert is broken
+    const { error: e2 } = await _sb.from('app_state').insert({ key, value: str });
+    if(e2) console.error(`❌ setState INSERT also FAILED [${key}]:`, e2.message);
+  } else {
+    console.log(`✅ setState OK [${key}]`, data);
+  }
+}
+
+// ════════════════════════════════
+// APPLY A ROW FROM app_state REALTIME EVENT OR INITIAL FETCH
+// (app_state now only holds things that are NOT day-scoped: master todo
+// lists, the period tracker, and in-flight notes)
+// ════════════════════════════════
+function applyAppStateRow(key, rawValue){
+  let val;
+  try { val = JSON.parse(rawValue); } catch(e){ val = null; }
+
+  if(key==='calendar_Vedant'||key==='calendar_Girlfriend'){
+    const u=key.replace('calendar_','');
+    calendars[u]=Array.isArray(val)?val:[];
+    if(currentModalUser===u) renderModal(u);
+
+  } else if(key==='confidence_Vedant'||key==='confidence_Girlfriend'){
+    const u=key.replace('confidence_','');
+    confData[u]={ jee:(val&&val.jee)||{}, boards:(val&&val.boards)||{} };
+    // a split part starts with the rating its combined chapter already had
+    Object.keys(CONF_LIST).forEach(sk=>{
+      const S=confData[u][sk];
+      CONF_LIST[sk].forEach(c=>{ if(c.from&&c.from in S&&!(c.k in S)) S[c.k]=S[c.from]; });
+    });
+    if(confOpen&&confUser===u) renderConf();
+
+  } else if(key==='period_Girlfriend'){
+    periodDates=Array.isArray(val)?val:[];
+    renderPeriodTracker();
+
+  } else if(key.startsWith('wordle_')){
+    // 'wordle_YYYY-MM-DD' (current). 'wordle_winner' = the earlier single-day
+    // format; fold it in so a winner already set today isn't lost.
+    if(key==='wordle_winner'){
+      if(val && val.day && val.winner && !wordleWins[val.day]) wordleWins[val.day]=val.winner;
+    } else {
+      const day=key.slice(7);
+      if(val==='Vedant'||val==='Girlfriend') wordleWins[day]=val; else delete wordleWins[day];
+    }
+    renderWordle();
+
+  } else if(key==='note_for_Vedant'||key==='note_for_Girlfriend'){
+    if(!val||!val.text) return;
+    if(lastSentNoteId[key]===val.id){
+      // this is the note we just sent from this very device — don't pop it up for ourselves
+      lastSentNoteId[key]=null;
+      return;
+    }
+    const targetUser=key.replace('note_for_','');
+    // only pop up on the device this note is actually addressed to
+    if(IDENTITY && targetUser!==IDENTITY) return;
+    showNotePopup(val.from,val.text,key,val.id);
+  }
+}
+
+// ════════════════════════════════
+// DAY DATA + LIVE STATUS — everything study/activity/todo related
+// ════════════════════════════════
+// Applies one row of `day_data` (one user, one app-day) into local state.
+// A day that has never been written simply has no row — there is nothing to
+// "reset", so there is no way for it to be accidentally zeroed or mismatched.
+function applyDayDataRow(row){
+  if(!row||!row.user_name||!row.day_key) return;
+  historyData[row.user_name]=historyData[row.user_name]||{};
+  historyData[row.user_name][row.day_key]=row.study_seconds||0;
+  if(row.day_key===currentDayKey){
+    todayData[row.user_name]={
+      study_seconds: row.study_seconds||0,
+      activity_seconds: row.activity_seconds||{},
+      daily_todos: row.daily_todos||[]
+    };
+    renderDaily(row.user_name);
+    renderPie(row.user_name);
+    if(currentModalUser===row.user_name){ /* master list unaffected by day rows */ }
+  }
+  renderStudyGraph();
+  updateStreakBadge(row.user_name);
+}
+
+function applyUserStatusRow(row){
+  if(!row||!row.user_name) return;
+  liveStatus[row.user_name]={ activity: row.activity, segment_start: row.segment_start, activity_started_at: row.activity_started_at };
+  renderActivityRow(row.user_name);
+  updateCardUI(row.user_name);
+  renderPie(row.user_name);
+  if(dockUser===row.user_name) renderDockMode();
+}
+
+// Pulls the last 30 app-days of day_data for both users. Used at boot and
+// whenever we need a clean resync (e.g. right after the day rolls over).
+async function refreshDayData(){
+  const since=dstr(daysAgoDate(29));
+  const { data, error } = await _sb.from('day_data').select('*').gte('day_key', since);
+  if(error){ console.error('❌ refreshDayData failed:', error); return; }
+  historyData={ Vedant:{}, Girlfriend:{} };
+  todayData={
+    Vedant:    { study_seconds:0, activity_seconds:{}, daily_todos:[] },
+    Girlfriend:{ study_seconds:0, activity_seconds:{}, daily_todos:[] }
+  };
+  (data||[]).forEach(row=>{
+    historyData[row.user_name][row.day_key]=row.study_seconds||0;
+    if(row.day_key===currentDayKey){
+      todayData[row.user_name]={
+        study_seconds: row.study_seconds||0,
+        activity_seconds: row.activity_seconds||{},
+        daily_todos: row.daily_todos||[]
+      };
+    }
+  });
+  USERS.forEach(u=>{ renderDaily(u); renderPie(u); });
+  renderStudyGraph();
+  updateAllStreakBadges();
+}
+
+// Asks the database to atomically close out whatever segment is currently
+// live for a user, splitting it across the 1:30 AM boundary if needed, and
+// adding each piece to the correct day's row. Safe to call from any number
+// of devices at once — the underlying function locks the row, so nobody can
+// double-count the same seconds.
+function flushSegment(u){
+  return _sb.rpc('flush_segment',{ p_user:u }).then(({error})=>{
+    if(error) console.error(`❌ flush_segment failed [${u}]:`,error.message);
+  });
+}
+function periodicFlush(){ USERS.forEach(flushSegment); }
+
+// Switches a user's live activity (studying / an activity chip / idle).
+// The RPC flushes the outgoing segment first, then starts the new one — both
+// inside a single locked transaction, so nothing gets lost or double-counted
+// even if another device does something at the same instant.
+async function setActivity(u, text){
+  // optimistic local update so the UI feels instant
+  const now = new Date().toISOString();
+  liveStatus[u] = text ? { activity:text, segment_start:now, activity_started_at:now } : { activity:null, segment_start:null, activity_started_at:null };
+  renderActivityRow(u); updateCardUI(u); renderPie(u);
+  const { error } = await _sb.rpc('set_activity', { p_user:u, p_activity:text||null });
+  if(error) console.error(`❌ set_activity failed [${u}]:`,error.message);
+  renderStudyGraph();
+}
+async function clearNowDoing(u){ await setActivity(u, null); }
+async function handleToggle(u){
+  const isStudying = liveStatus[u]?.activity===STUDY_ACT;
+  await setActivity(u, isStudying ? null : STUDY_ACT);
+}
+
+// ════════════════════════════════
+// STUDY TIME NUDGE (±5 min) — for fixing small timer discrepancies.
+// Taps update the display immediately and are batched (~0.7s) into one write
+// to today's day_data.study_seconds. The write first flushes any live
+// segment, then does a compare-and-set on the stored value (retrying if a
+// flush from another device lands in between), so a nudge can never clobber
+// seconds the server just added. Total can't go below 0. The pie, weekly
+// graph and streak all read study_seconds, so they follow automatically.
+// ════════════════════════════════
+function adjustStudy(u, delta){
+  const shown = liveStudySecondsToday(u);
+  if(delta<0 && shown+delta<0) delta = -shown;   // never below 00:00:00
+  if(!delta) return;
+  adjPending[u] += delta;
+  document.getElementById(`time-${u}`).textContent = fmtTime(liveStudySecondsToday(u));
+  renderPie(u); updateStreakBadge(u);
+  clearTimeout(adjTimer[u]);
+  adjTimer[u] = setTimeout(()=>commitStudyAdjust(u), 700);
+}
+async function commitStudyAdjust(u){
+  if(adjInflight[u]){ adjTimer[u]=setTimeout(()=>commitStudyAdjust(u),400); return; }
+  const delta = adjPending[u];
+  if(!delta) return;
+  adjInflight[u]=delta; adjPending[u]=0;
+  const day=currentDayKey;
+  let ok=false, finalVal=0;
+  try{
+    await flushSegment(u);
+    for(let i=0;i<4 && !ok;i++){
+      const { data:row, error:rErr } = await _sb.from('day_data')
+        .select('study_seconds').eq('user_name',u).eq('day_key',day).maybeSingle();
+      if(rErr) throw rErr;
+      if(!row){
+        const val=Math.max(0,delta);
+        const { error } = await _sb.from('day_data').insert({ user_name:u, day_key:day, study_seconds:val });
+        if(!error){ ok=true; finalVal=val; }   // on conflict, another device created the row first — loop and update it
+        continue;
+      }
+      const old=row.study_seconds||0, val=Math.max(0,old+delta);
+      const { data:upd, error } = await _sb.from('day_data')
+        .update({ study_seconds:val })
+        .eq('user_name',u).eq('day_key',day).eq('study_seconds',old).select('study_seconds');
+      if(error) throw error;
+      if(upd && upd.length){ ok=true; finalVal=val; }
+    }
+  }catch(e){ console.error(`❌ study time adjust failed [${u}]:`, e.message||e); }
+  if(ok){
+    historyData[u][day]=finalVal;
+    if(day===currentDayKey) todayData[u].study_seconds=finalVal;
+  }
+  adjInflight[u]=0;
+  if(ok){ renderPie(u); renderStudyGraph(); updateStreakBadge(u); }
+  else {
+    const el=document.getElementById(`time-${u}`);
+    el.classList.add('adj-fail'); setTimeout(()=>el.classList.remove('adj-fail'),1500);
+  }
+}
+
+// ════════════════════════════════
+// DAY ROLLOVER WATCH — passive only. No writes, no destructive reset.
+// A new app-day simply means a new (currently-empty) day_data row; we just
+// need to notice the key changed so the UI points at the right row and any
+// live segment gets flushed/split at the boundary.
+// ════════════════════════════════
+function checkDayRollover(){
+  const k=appDayKey(new Date());
+  if(k!==currentDayKey){
+    currentDayKey=k;
+    renderWordle();
+    periodicFlush();
+    setTimeout(refreshDayData, 1500); // give the flush a moment to land
+  }
+}
+
+// ════════════════════════════════
+// NOW DOING / ACTIVITY CHIPS
+// ════════════════════════════════
+function showCustom(u){
+  const el=document.getElementById(`custom-${u}`);
+  el.classList.toggle('show');
+  if(el.classList.contains('show')) document.getElementById(`custom-inp-${u}`).focus();
+}
+function submitCustom(u){
+  const inp=document.getElementById(`custom-inp-${u}`);
+  const text=inp.value.trim(); if(!text)return;
+  inp.value=''; document.getElementById(`custom-${u}`).classList.remove('show');
+  setActivity(u,text);
+}
+
+// ════════════════════════════════
+// PIE CHART
+// ════════════════════════════════
+function renderPie(u){
+  const svgEl=document.getElementById(`pie-svg-${u}`);
+  const pctEl=document.getElementById(`pie-pct-${u}`);
+  const legendEl=document.getElementById(`pie-legend-${u}`);
+  const agg=buildAgg(u);
+  const DAY=86400;
+  const totalTracked=Object.values(agg).reduce((a,b)=>a+b,0);
+  const untracked=Math.max(0,DAY-totalTracked);
+  const entries=Object.entries(agg).filter(([,s])=>s>0).sort((a,b)=>b[1]-a[1]);
+  pctEl.textContent=`${Math.round((totalTracked/DAY)*100)}%`;
+  const cx=70,cy=70,R=58,r=40;
+  const allSlices=[...entries,['__untracked__',untracked]].filter(([,s])=>s>0);
+  let cumAngle=-Math.PI/2,paths='';
+  allSlices.forEach(([act,secs])=>{
+    const frac=secs/DAY,angle=frac*2*Math.PI;
+    if(angle<0.001){cumAngle+=angle;return;}
+    const x1=cx+R*Math.cos(cumAngle),y1=cy+R*Math.sin(cumAngle);
+    const x2=cx+R*Math.cos(cumAngle+angle),y2=cy+R*Math.sin(cumAngle+angle);
+    const ix1=cx+r*Math.cos(cumAngle),iy1=cy+r*Math.sin(cumAngle);
+    const ix2=cx+r*Math.cos(cumAngle+angle),iy2=cy+r*Math.sin(cumAngle+angle);
+    const large=angle>Math.PI?1:0;
+    const color=act==='__untracked__'?UNTRACKED_COLOR:actColor(act);
+    const isLive=liveStatus[u]&&liveStatus[u].activity===act;
+    paths+=`<path d="M${x1},${y1} A${R},${R},0,${large},1,${x2},${y2} L${ix2},${iy2} A${r},${r},0,${large},0,${ix1},${iy1} Z" fill="${color}" opacity="${act==='__untracked__'?1:0.88}" stroke="#030712" stroke-width="1"/>`;
+    if(isLive){const mid=cumAngle+angle/2;paths+=`<circle cx="${cx+(R+5)*Math.cos(mid)}" cy="${cy+(R+5)*Math.sin(mid)}" r="2.5" fill="#34d399"/>`;}
+    cumAngle+=angle;
+  });
+  svgEl.innerHTML=paths;
+  legendEl.innerHTML=[
+    ...entries.map(([act,secs])=>{
+      const isLive=liveStatus[u]&&liveStatus[u].activity===act;
+      return `<div class="legend-row"><div class="legend-dot" style="background:${actColor(act)};"></div><span class="legend-name">${escH(act)}${isLive?' <span style="color:#34d399;font-size:8px;"> ●</span>':''}</span><span class="legend-time">${fmtHM(secs)}</span></div>`;
+    }),
+    untracked>0?`<div class="legend-row"><div class="legend-dot" style="background:#1a2540;border:1px solid #1e293b;"></div><span class="legend-name" style="color:#4b6175;">Untracked</span><span class="legend-time" style="color:#475569;">${fmtHM(untracked)}</span></div>`:''
+  ].join('');
+  document.getElementById('chart-time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+
+// ════════════════════════════════
+// WEEKLY STUDY GRAPH — last 7 app-days, both users, line chart.
+// Reads straight from historyData (already loaded/synced) — no separate
+// fetch, and no separate day-boundary definition to drift out of sync with
+// the rest of the app. Every point is exactly that app-day's own row.
+// ════════════════════════════════
+function renderStudyGraph(){
+  const svg=document.getElementById('graph-svg');
+  if(!svg)return;
+
+  // Match the viewBox to the SVG's actual rendered pixel size 1:1 so nothing
+  // gets non-uniformly stretched (that mismatch was the "distorted" look —
+  // rounded corners/text were being squashed on one axis and stretched on the other).
+  const rect=svg.getBoundingClientRect();
+  const W=Math.max(200,Math.round(rect.width)||340);
+  const H=Math.max(60,Math.round(rect.height)||90);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+
+  // build the last 7 app-day keys, walking backward from today's app-day
+  const dayKeys=[]; const days=[];
+  let k=currentDayKey||appDayKey(new Date());
+  for(let i=0;i<7;i++){
+    dayKeys.unshift(k);
+    days.unshift(new Date(k+'T12:00:00')); // noon avoids any DST edge weirdness in label formatting
+    const prev=new Date(k+'T12:00:00'); prev.setDate(prev.getDate()-1);
+    k=dstr(prev);
+  }
+
+  const totals={ Vedant:{}, Girlfriend:{} };
+  dayKeys.forEach(dk=>{
+    totals.Vedant[dk]=historyData.Vedant[dk]||0;
+    totals.Girlfriend[dk]=historyData.Girlfriend[dk]||0;
+  });
+  // today's point is always the live, still-ticking total
+  const todayKey=dayKeys[6];
+  totals.Vedant[todayKey]=liveStudySecondsToday('Vedant');
+  totals.Girlfriend[todayKey]=liveStudySecondsToday('Girlfriend');
+
+  const maxVal=Math.max(3600,...dayKeys.map(dk=>Math.max(totals.Vedant[dk],totals.Girlfriend[dk])))*1.15;
+  const padL=8,padR=8,padTop=10,padBottom=18;
+  const usableW=W-padL-padR, usableH=H-padTop-padBottom;
+  const stepX=usableW/(dayKeys.length-1);
+  const xy=(i,val)=>[padL+stepX*i, padTop+usableH-(val/maxVal)*usableH];
+
+  function buildLine(u,color){
+    const pts=dayKeys.map((k,i)=>xy(i,totals[u][k]));
+    const poly=pts.map(p=>`${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    let out=`<polyline points="${poly}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    pts.forEach((p,i)=>{
+      out+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="${color}"><title>${u==='Vedant'?'Nightfury':'Lightfury'} — ${days[i].toLocaleDateString([],{weekday:'short'})}: ${fmtHM(totals[u][dayKeys[i]])}</title></circle>`;
+    });
+    return out;
+  }
+
+  let svgContent='';
+  svgContent+=buildLine('Vedant','#60a5fa');
+  svgContent+=buildLine('Girlfriend','#f472b6');
+  dayKeys.forEach((k,i)=>{
+    const x=padL+stepX*i;
+    const lbl=days[i].toLocaleDateString([],{weekday:'short'}).slice(0,1);
+    svgContent+=`<text x="${x.toFixed(1)}" y="${H-4}" font-size="8" fill="#475569" text-anchor="middle" font-family="Inter,sans-serif">${lbl}</text>`;
+  });
+  svg.innerHTML=svgContent;
+}
+let _graphResizeTimer=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(_graphResizeTimer);
+  _graphResizeTimer=setTimeout(renderStudyGraph,250);
+});
+
+// ════════════════════════════════
+// CALENDAR (replaces the old master list)
+// ════════════════════════════════
+function calToday(){ return currentDayKey||dstr(new Date()); }
+function calParse(k){ const p=k.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function calEvents(u,k){ return calendars[u].filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||'')); }
+function calFmtT(t){ if(!t) return 'All day'; const h=+t.slice(0,2); return ((h%12)||12)+':'+t.slice(3)+(h<12?' am':' pm'); }
+async function saveCalendar(u){ await setState(`calendar_${u}`, calendars[u]); }
+function calGo(n){ calView=new Date(calView.getFullYear(),calView.getMonth()+n,1); renderModal(currentModalUser); }
+function calPick(k){ calSel=calParse(k); calView=new Date(calSel.getFullYear(),calSel.getMonth(),1); renderModal(currentModalUser); }
+function calGoToday(){ calPick(calToday()); }
+function addCalEvent(){
+  const u=currentModalUser; if(!u) return;
+  const inp=document.getElementById('modal-inp'); const text=inp.value.trim(); if(!text) return;
+  const time=document.getElementById('cal-time').value;
+  const n=Math.max(1,+document.getElementById('cal-rep').value||1);
+  for(let i=0;i<n;i++){
+    const d=new Date(calSel.getFullYear(),calSel.getMonth(),calSel.getDate()+7*i);
+    calendars[u].push({id:uid(),date:dstr(d),time,text,done:false});
+  }
+  inp.value=''; renderModal(u); saveCalendar(u);
+}
+function toggleCal(u,id){
+  const t=calendars[u].find(x=>x.id===id); if(t) t.done=!t.done;
+  renderModal(u); saveCalendar(u);
+}
+function deleteCal(u,id){
+  calendars[u]=calendars[u].filter(x=>x.id!==id);
+  if(todayData[u].daily_todos.some(x=>x.masterRef===id)){
+    todayData[u].daily_todos=todayData[u].daily_todos.filter(x=>x.masterRef!==id);
+    renderDaily(u); saveDailyTodos(u);
+  }
+  renderModal(u); saveCalendar(u);
+}
+// "+ Today" copies a calendar item that is dated today into Today's tasks
+function addToDaily(u,id){
+  const t=calendars[u].find(x=>x.id===id); if(!t) return;
+  if(todayData[u].daily_todos.some(x=>x.masterRef===id)) return;
+  todayData[u].daily_todos.push({id:uid(),text:t.text,done:false,masterRef:id,addedAt:new Date().toISOString()});
+  renderDaily(u); saveDailyTodos(u); renderModal(u);
+}
+function removeFromDaily(u,masterRef){
+  todayData[u].daily_todos=todayData[u].daily_todos.filter(x=>x.masterRef!==masterRef);
+  renderDaily(u); saveDailyTodos(u); renderModal(u);
+}
+function renderModal(u){
+  const body=document.getElementById('modal-body'); const st=body.scrollTop;
+  const isV=u==='Vedant';
+  if(!calSel){ calSel=calParse(calToday()); calView=new Date(calSel.getFullYear(),calSel.getMonth(),1); }
+  const y=calView.getFullYear(), m=calView.getMonth();
+  const off=(new Date(y,m,1).getDay()+6)%7, n=new Date(y,m+1,0).getDate();
+  const cells=Math.ceil((off+n)/7)*7, td=calToday(), sk=dstr(calSel);
+  let g='';
+  for(let i=0;i<cells;i++){
+    const d=new Date(y,m,1-off+i), k=dstr(d), ev=calendars[u].filter(e=>e.date===k);
+    g+=`<button class="cal-cell${d.getMonth()!==m?' oth':''}${k===td?' today':''}${k===sk?' sel':''}" onclick="calPick('${k}')">${d.getDate()}<span class="cal-dots">${ev.slice(0,6).map(e=>`<span class="cal-dot${e.done?' dn':''}"></span>`).join('')}</span></button>`;
+  }
+  const pre=`${y}-${String(m+1).padStart(2,'0')}`;
+  const mo=calendars[u].filter(e=>e.date.startsWith(pre));
+  document.getElementById('modal-sub').textContent=mo.length?`${mo.filter(e=>e.done).length}/${mo.length} done this month`:'Nothing scheduled this month';
+  const evs=calEvents(u,sk), color=isV?'#2563eb':'#db2777';
+  const items=evs.length?evs.map(e=>{
+    const inDaily=todayData[u].daily_todos.some(x=>x.masterRef===e.id);
+    const todayBtn=sk===td?(inDaily
+      ?`<button class="master-add-btn ${isV?'in-v':'in-g'}" onclick="removeFromDaily('${u}','${e.id}')">✓ Today</button>`
+      :`<button class="master-add-btn" onclick="addToDaily('${u}','${e.id}')">+ Today</button>`):'';
+    return `<div class="master-item slide-up">
+      <button onclick="toggleCal('${u}','${e.id}')" class="dt-check ${e.done?(isV?'done-v':'done-g'):''}" style="${e.done?`background:${color};border-color:${color}`:''}">${e.done?'<span style="color:#fff;font-size:8px;">✓</span>':''}</button>
+      <span class="cal-tm">${calFmtT(e.time)}</span>
+      <span class="master-item-text ${e.done?'done':''}">${escH(e.text)}</span>
+      ${todayBtn}
+      <button class="master-del" onclick="deleteCal('${u}','${e.id}')">✕</button>
+    </div>`;
+  }).join(''):'<div class="empty-state" style="padding:8px 0;">Nothing planned for this day — add something below</div>';
+  body.style.setProperty('--cal-c',color);
+  body.style.setProperty('--cal-bg',isV?'rgba(37,99,235,.18)':'rgba(219,39,119,.18)');
+  body.innerHTML=`<div class="cal-head">
+      <div class="cal-month">${calView.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</div>
+      <button class="cal-nav" onclick="calGo(-1)" aria-label="Previous month">‹</button>
+      <button class="cal-nav" onclick="calGoToday()">Today</button>
+      <button class="cal-nav" onclick="calGo(1)" aria-label="Next month">›</button>
+    </div>
+    <div class="cal-dow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
+    <div class="cal-grid">${g}</div>
+    <div class="cal-day">${calSel.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+    ${items}`;
+  body.scrollTop=st;
+}
+
+// ════════════════════════════════
+// CONFIDENCE — Nightfury's 0–10 ratings for every unit. Two syllabi (JEE Main
+// 2027 Paper 1 and CBSE Class 12 PCM), saved to app_state as 'confidence_Vedant'.
+// ════════════════════════════════
+const CONF_RAW={
+jee:{label:'JEE Main',subjects:{
+Physics:"Units & Measurements|Errors, significant figures, dimensional analysis;Kinematics|Projectile motion, relative velocity, circular motion;Laws of Motion|Friction, banked roads, momentum conservation;Work, Energy & Power|Springs, vertical circle, collisions;Rotational Motion|Centre of mass, torque, moment of inertia;Gravitation|Orbits, escape velocity, Kepler’s laws;Properties of Solids & Liquids|Elasticity, fluids, surface tension, heat transfer;Thermodynamics|Laws of thermodynamics, isothermal and adiabatic;Kinetic Theory of Gases|RMS speed, degrees of freedom, specific heats;Oscillations & Waves|SHM, standing waves, beats;Electrostatics|Gauss’s law, potential, capacitors;Current Electricity|Kirchhoff’s laws, Wheatstone and metre bridge;Magnetic Effects of Current & Magnetism|Biot–Savart, Ampere’s law, galvanometer;Electromagnetic Induction & Alternating Currents|Faraday, LCR circuits, transformer;Electromagnetic Waves|Displacement current, spectrum;Optics|Mirrors, lenses, prism, interference, diffraction, polarization;Dual Nature of Matter & Radiation|Photoelectric effect, de Broglie relation;Atoms & Nuclei|Bohr model, binding energy, fission and fusion;Electronic Devices|Diodes, Zener, logic gates;Experimental Skills|Vernier, screw gauge and the listed experiments",
+Chemistry:"#Physical Chemistry;Some Basic Concepts in Chemistry|Mole concept, stoichiometry;Atomic Structure|Bohr model, quantum numbers, orbitals;Chemical Bonding & Molecular Structure|VSEPR, hybridization, MOT;Chemical Thermodynamics|Hess’s law, entropy, Gibbs energy;Solutions|Raoult’s law, colligative properties;Equilibrium|Kp and Kc, ionic equilibrium, buffers;Redox Reactions & Electrochemistry|Nernst equation, conductivity, cells;Chemical Kinetics|Rate law, Arrhenius theory, half-life;#Inorganic Chemistry;Classification of Elements & Periodicity|Periodic trends;p-Block Elements|Groups 13 to 18;d- & f-Block Elements|K2Cr2O7, KMnO4, lanthanoids, actinoids;Coordination Compounds|Werner’s theory, CFT, isomerism;#Organic Chemistry;Purification & Characterisation of Organic Compounds|Chromatography, detection of N, S, halogens;Some Basic Principles of Organic Chemistry|Isomerism, nomenclature, electronic effects;Hydrocarbons|Alkanes, alkenes, alkynes, aromatics;Organic Compounds Containing Halogens|C–X bond, substitution mechanisms;Organic Compounds Containing Oxygen|Alcohols, phenols, ethers, carbonyls, acids;Organic Compounds Containing Nitrogen|Amines, diazonium salts;Biomolecules|Carbohydrates, proteins, vitamins, nucleic acids;Principles Related to Practical Chemistry|Titrations, preparations, salt analysis",
+Maths:"Sets, Relations & Functions|Types of relations, one-one and onto, composition;Complex Numbers & Quadratic Equations|Argand diagram, modulus and argument, roots;Matrices & Determinants|Adjoint, inverse, linear systems;Permutations & Combinations|Counting principle, P(n,r), C(n,r);Binomial Theorem|General term and middle term;Sequence & Series|AP, GP, AM and GM;Limit, Continuity & Differentiability|Limits, derivatives, maxima and minima;Integral Calculus|Standard integrals, definite integrals, areas;Differential Equations|Separation of variables, linear equations;Co-ordinate Geometry|Straight line, circle, parabola, ellipse, hyperbola;Three Dimensional Geometry|Direction cosines, lines, skew lines;Vector Algebra|Scalar and vector products;Statistics & Probability|Dispersion, Bayes’ theorem, distributions;Trigonometry|Identities, inverse trigonometric functions"}},
+boards:{label:'Boards (Class 12)',subjects:{
+Physics:"#Electricity & Magnetism;Electric Charges & Fields;Electrostatic Potential & Capacitance;Current Electricity;Moving Charges & Magnetism;Magnetism & Matter;Electromagnetic Induction;Alternating Current;Electromagnetic Waves;#Optics;Ray Optics & Optical Instruments;Wave Optics;#Modern Physics & Electronics;Dual Nature of Radiation & Matter;Atoms;Nuclei;Semiconductor Electronics;#Practicals;Physics Practicals & Viva",
+Chemistry:"#Physical;Solutions;Electrochemistry;Chemical Kinetics;#Inorganic;d- & f-Block Elements;Coordination Compounds;#Organic;Haloalkanes & Haloarenes;Alcohols, Phenols & Ethers;Aldehydes, Ketones & Carboxylic Acids;Amines;Biomolecules;#Practicals;Chemistry Practicals, Salt Analysis & Viva",
+Maths:"#Algebra;Relations & Functions;Inverse Trigonometric Functions;Matrices;Determinants;#Calculus;Continuity & Differentiability;Application of Derivatives;Integrals;Application of Integrals;Differential Equations;#Vectors, 3D Geometry & Applied;Vector Algebra;Three Dimensional Geometry;Linear Programming;Probability"}}
+};
+// Chapters shown as separate parts, keyed by 'Subject|original chapter name'.
+const CONF_SPLIT={jee:{
+'Physics|Properties of Solids & Liquids':['Mechanical Properties of Solids|Stress, strain, elastic moduli','Mechanical Properties of Fluids|Pressure, Bernoulli, viscosity, surface tension','Thermal Properties of Matter|Expansion, calorimetry, heat transfer'],
+'Physics|Oscillations & Waves':['Oscillations|SHM, pendulum, springs','Waves|Standing waves, beats'],
+'Physics|Magnetic Effects of Current & Magnetism':['Magnetic Effects of Current|Biot–Savart, Ampere’s law, galvanometer','Magnetism & Matter|Bar magnet, magnetic materials'],
+'Physics|Electromagnetic Induction & Alternating Currents':['Electromagnetic Induction|Faraday, Lenz, inductance','Alternating Current|LCR circuits, transformer'],
+'Physics|Optics':['Ray Optics|Mirrors, lenses, prism, instruments','Wave Optics|Interference, diffraction, polarization'],
+'Physics|Atoms & Nuclei':['Atoms|Bohr model, spectra','Nuclei|Binding energy, fission and fusion'],
+'Chemistry|Redox Reactions & Electrochemistry':['Redox Reactions|Oxidation number, balancing','Electrochemistry|Nernst equation, conductivity, cells'],
+'Chemistry|Organic Compounds Containing Oxygen':['Alcohols, Phenols & Ethers','Aldehydes & Ketones','Carboxylic Acids'],
+'Chemistry|Principles Related to Practical Chemistry':['Salt Analysis|Cation and anion tests','Titrations & Preparations'],
+'Maths|Complex Numbers & Quadratic Equations':['Complex Numbers|Argand diagram, modulus and argument','Quadratic Equations|Nature and location of roots'],
+'Maths|Matrices & Determinants':['Matrices|Operations, adjoint, inverse','Determinants|Properties, linear systems'],
+'Maths|Limit, Continuity & Differentiability':['Limits','Continuity & Differentiability','Application of Derivatives|Tangents, monotonicity, maxima and minima'],
+'Maths|Integral Calculus':['Indefinite Integrals','Definite Integrals','Area Under Curves'],
+'Maths|Co-ordinate Geometry':['Straight Lines','Circles','Parabola','Ellipse','Hyperbola'],
+'Maths|Statistics & Probability':['Statistics|Mean, variance, dispersion','Probability|Bayes’ theorem, distributions'],
+'Maths|Trigonometry':['Trigonometric Identities','Inverse Trigonometric Functions']
+}};
+const CONF_LIST={};
+Object.keys(CONF_RAW).forEach(sk=>{
+  const out=[]; let idx=0;
+  Object.keys(CONF_RAW[sk].subjects).forEach(subj=>{
+    let g='',u=0;
+    CONF_RAW[sk].subjects[subj].split(';').forEach(t=>{
+      if(t[0]==='#'){ g=t.slice(1); return; }
+      const p=t.split('|'); u++;
+      const key=subj+'|'+u, parts=(CONF_SPLIT[sk]||{})[subj+'|'+p[0]];
+      if(!parts){ out.push({s:subj,g,u,n:p[0],h:p[1]||'',i:idx++,k:key}); return; }
+      parts.forEach((part,j)=>{
+        const q=part.split('|'), a='abcde'[j];
+        out.push({s:subj,g,u:u+a,n:q[0],h:q[1]||'',i:idx++,k:key+a,from:key});
+      });
+    });
+  });
+  CONF_LIST[sk]=out;
+});
+let confOpen=false, confUser='Vedant', confSet='jee', confSubj='All', _confSaveT=null;
+function confColor(v){ return `hsl(${Math.round(v*12)},65%,38%)`; }
+function confTxt(v){ return `hsl(${Math.round(v*12)},75%,62%)`; }
+// Nightfury sees both syllabi; Lightfury only gets the Class 12 boards one
+function confSets(){ return confUser==='Girlfriend'?['boards']:Object.keys(CONF_RAW); }
+function saveConf(){ const u=confUser; clearTimeout(_confSaveT); _confSaveT=setTimeout(()=>setState(`confidence_${u}`,confData[u]),400); }
+function confRow(c,chip){
+  const S=confData[confUser][confSet], has=c.k in S, v=has?S[c.k]:5;
+  const done=!!S['done:'+c.k];
+  return `<div class="conf-row${has?' on':''}${done?' done':''}"><div class="conf-n"><i>${c.u}.</i>${escH(c.n)}${chip?`<span class="conf-chip">${c.s}</span>`:''}${c.h?`<small>${escH(c.h)}</small>`:''}</div>
+    <input type="range" min="0" max="10" step="1" value="${v}" data-k="${c.k}" aria-label="Confidence in ${escH(c.n)}">
+    <output style="${has?'background:'+confColor(v):''}">${has?v:'–'}</output>
+    <label class="conf-done"><input type="checkbox" data-d="${c.k}"${done?' checked':''} aria-label="Final revision done for ${escH(c.n)}"><span>Revised</span></label></div>`;
+}
+function renderConfStats(){
+  const list=CONF_LIST[confSet], S=confData[confUser][confSet];
+  const rated=list.filter(c=>c.k in S);
+  document.getElementById('conf-sub').textContent=`${CONF_RAW[confSet].label} · ${rated.length}/${list.length} rated · ${list.filter(c=>S['done:'+c.k]).length}/${list.length} final revision done`;
+  document.getElementById('conf-stats').innerHTML=['Physics','Chemistry','Maths','All'].map(s=>{
+    const a=list.filter(c=>s==='All'||c.s===s), r=a.filter(c=>c.k in S);
+    const m=r.length?r.reduce((x,c)=>x+S[c.k],0)/r.length:null;
+    return `<div class="conf-stat"><b${m===null?'':` style="color:${confTxt(m)}"`}>${m===null?'–':m.toFixed(1)}</b><span>${s==='All'?'Overall avg':s+' avg'} · ${r.length}/${a.length}</span><div class="conf-bar"><i style="width:${a.length?r.length/a.length*100:0}%"></i></div></div>`;
+  }).join('');
+}
+function renderConf(){
+  const list=CONF_LIST[confSet], S=confData[confUser][confSet], sort=document.getElementById('conf-sort').value;
+  const sets=confSets();
+  document.getElementById('conf-sets').innerHTML=sets.length>1?sets.map(k=>`<button class="${k===confSet?'on':''}" onclick="setConfSet('${k}')">${CONF_RAW[k].label}</button>`).join(''):'';
+  document.getElementById('conf-subj').innerHTML=['All','Physics','Chemistry','Maths'].map(k=>`<button class="${k===confSubj?'on':''}" onclick="setConfSubj('${k}')">${k}</button>`).join('');
+  renderConfStats();
+  let a=list.filter(c=>confSubj==='All'||c.s===confSubj), h='';
+  if(sort!=='order'){
+    const key=c=>c.k in S?S[c.k]:-1;
+    a=[...a].sort((x,y)=>(sort==='low'?key(x)-key(y):key(y)-key(x))||x.i-y.i);
+    h=`<div class="conf-grp">${sort==='low'?'Unrated first, then lowest scores':'Highest scores first, unrated last'}</div>`+a.map(c=>confRow(c,true)).join('');
+  }else{
+    let ls='',lg='';
+    a.forEach(c=>{
+      if(c.s!==ls){ h+=`<div class="conf-grp s">${c.s}</div>`; ls=c.s; lg=''; }
+      if(c.g&&c.g!==lg){ h+=`<div class="conf-grp">${escH(c.g)}</div>`; lg=c.g; }
+      h+=confRow(c,false);
+    });
+  }
+  const body=document.getElementById('conf-body'), st=body.scrollTop;
+  body.innerHTML=h; body.scrollTop=st;
+}
+function setConfSet(k){ confSet=k; renderConf(); }
+function setConfSubj(k){ confSubj=k; renderConf(); }
+function openConf(u){
+  confUser=u||'Vedant';
+  const g=confUser==='Girlfriend';
+  if(g) confSet='boards';
+  confSubj='All';
+  const ov=document.getElementById('conf-overlay'), t=document.getElementById('conf-title');
+  ov.classList.toggle('conf-g',g);
+  t.textContent=g?'Confidence 🌸':'Confidence ⚡'; t.style.color=g?'#f472b6':'#60a5fa';
+  confOpen=true; renderConf();
+  ov.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeConf(){
+  if(!confOpen) return;
+  confOpen=false;
+  document.getElementById('conf-overlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+document.getElementById('conf-sort').addEventListener('change',renderConf);
+document.getElementById('conf-body').addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.k; if(!k) return;
+  const v=+e.target.value; confData[confUser][confSet][k]=v;
+  const row=e.target.parentNode, o=row.querySelector('output');
+  row.classList.add('on'); o.textContent=v; o.style.background=confColor(v);
+  renderConfStats(); saveConf();
+});
+document.getElementById('conf-body').addEventListener('change',e=>{
+  const d=e.target.dataset&&e.target.dataset.d;
+  if(d){
+    const S=confData[confUser][confSet];
+    if(e.target.checked) S['done:'+d]=1; else delete S['done:'+d];
+    e.target.closest('.conf-row').classList.toggle('done',e.target.checked);
+    renderConfStats(); saveConf(); return;
+  }
+  if(e.target.dataset&&e.target.dataset.k&&document.getElementById('conf-sort').value!=='order') renderConf();
+});
+
+// ════════════════════════════════
+// DAILY TODOS — live inside today's day_data row. A new app-day starts with
+// an empty list automatically (there's no row yet), so there's nothing to
+// manually clear and nothing that can leak between days.
+// ════════════════════════════════
+async function saveDailyTodos(u){
+  const { error } = await _sb.from('day_data')
+    .upsert({ user_name:u, day_key:currentDayKey, daily_todos:todayData[u].daily_todos }, { onConflict:'user_name,day_key' });
+  if(error) console.error(`❌ saveDailyTodos failed [${u}]:`,error.message);
+}
+function toggleDailyTodo(u,id){
+  const t=todayData[u].daily_todos.find(x=>x.id===id); if(t)t.done=!t.done;
+  renderDaily(u); saveDailyTodos(u);
+  if(currentModalUser===u) renderModal(u);
+}
+function deleteDailyTodo(u,id){
+  todayData[u].daily_todos=todayData[u].daily_todos.filter(x=>x.id!==id);
+  renderDaily(u); saveDailyTodos(u);
+  if(currentModalUser===u) renderModal(u);
+}
+function renderDaily(u){
+  const c=document.getElementById(`daily-${u}`);
+  const isV=u==='Vedant'; const color=isV?'#2563eb':'#db2777';
+  const list=todayData[u].daily_todos;
+  if(!list.length){c.innerHTML='<div class="empty-state">No tasks added yet</div>';return;}
+  c.innerHTML=[...list].sort((a,b)=>a.done-b.done).map(t=>`
+    <div class="dt-item" data-daily-id="${t.id}">
+      <button class="dt-check ${t.done?(isV?'done-v':'done-g'):''}"
+        style="${t.done?`background:${color};border-color:${color}`:''}"
+        onclick="toggleDailyTodo('${u}','${t.id}')">
+        ${t.done?`<span style="color:#fff;font-size:8px;">✓</span>`:''}
+      </button>
+      <span class="dt-label ${t.done?'done':''}">${escH(t.text)}</span>
+      <button class="dt-del" onclick="deleteDailyTodo('${u}','${t.id}')">✕</button>
+    </div>`).join('');
+}
+
+// ════════════════════════════════
+// MODAL
+// ════════════════════════════════
+function openModal(u){
+  currentModalUser=u;
+  const isV=u==='Vedant';
+  document.getElementById('modal-title').textContent=`${isV?'Nightfury ⚡':'Lightfury 🌸'} Calendar`;
+  document.getElementById('modal-title').style.color=isV?'#60a5fa':'#f472b6';
+  document.getElementById('modal-add-btn').className=`btn ${isV?'btn-add-v':'btn-add-g'}`;
+  calSel=calParse(calToday()); calView=new Date(calSel.getFullYear(),calSel.getMonth(),1);
+  renderModal(u);
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow=''; currentModalUser=null;
+}
+function handleOverlayClick(e){ if(e.target===document.getElementById('modal-overlay')) closeModal(); }
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  closeModal(); closeConf(); closeNoteCompose(); closeNotePopup(); closeDockMode(); closeIdentityPicker();
+});
+
+// ════════════════════════════════
+// EXAM COUNTDOWNS — all confirmed dates (IST, local midnight)
+//   NID          Dec 20, 2026
+//   UCEED        Jan 17, 2027
+//   JEE Main     Session 1 starts Jan 20, 2027 (Session 2: Apr 2–7, 2027)
+//   JEE Advanced May 23, 2027 (IIT Delhi)
+// ════════════════════════════════
+function startCountdown(elId, targetStr){
+  const TARGET=new Date(targetStr);
+  function update(){
+    const el=document.getElementById(elId);
+    if(!el) return;
+    const diff=TARGET-new Date();
+    if(diff<=0){ el.textContent='0'; return; }
+    el.textContent=Math.ceil(diff/86400000).toLocaleString();
+  }
+  update(); setInterval(update,60000);
+}
+startCountdown('uceed-days',   '2027-01-17T00:00:00');
+startCountdown('nid-days',     '2026-12-20T00:00:00');
+startCountdown('jeemain-days', '2027-01-20T00:00:00');
+startCountdown('jeeadv-days',  '2027-05-23T00:00:00');
+
+// ════════════════════════════════
+// WORDLE — daily winner + all-time scoreboard.
+// One app_state row PER DAY ('wordle_YYYY-MM-DD' → 'Vedant' | 'Girlfriend' |
+// null), keyed to the app-day (1:30 AM boundary). Per-day rows mean two
+// devices can never overwrite each other's history, and the scoreboard is
+// simply a count of those rows. Tap today's active button again to clear it.
+// ════════════════════════════════
+let wordleWins = {}; // dayKey -> 'Vedant' | 'Girlfriend'
+function renderWordle(){
+  const today = wordleWins[currentDayKey] || null;
+  const names = { Vedant:'Nightfury', Girlfriend:'Lightfury' };
+  const totals = { Vedant:0, Girlfriend:0 };
+  Object.values(wordleWins).forEach(w=>{ if(totals[w]!==undefined) totals[w]++; });
+  USERS.forEach(u=>{
+    const b=document.getElementById('wordle-btn-'+u);
+    if(b){ b.classList.toggle('active', today===u); b.textContent=(today===u?'🏆 ':'')+names[u]; }
+    const n=document.getElementById('wb-num-'+u); if(n) n.textContent=totals[u];
+    const c=document.getElementById('wb-'+u);
+    if(c) c.classList.toggle('lead', totals[u]>0 && totals[u]>totals[u==='Vedant'?'Girlfriend':'Vedant']);
+  });
+  const sub=document.getElementById('wordle-sub');
+  if(sub) sub.textContent = today ? `${names[today]} won today` : "Today's winner";
+}
+function setWordleWinner(u){
+  const day=currentDayKey;
+  const next = (wordleWins[day]===u) ? null : u;
+  if(next) wordleWins[day]=next; else delete wordleWins[day];
+  renderWordle();
+  setState('wordle_'+day, next);
+}
+
+// ════════════════════════════════
+// DAYS TOGETHER
+// ════════════════════════════════
+(function daysTogether(){
+  const START=new Date('2024-10-06T00:00:00');
+  function update(){
+    const now=new Date();
+    const ms=now.setHours(0,0,0,0)-new Date(START).setHours(0,0,0,0);
+    const days=Math.floor(ms/86400000)+1; // count the start day itself as day 1
+    document.getElementById('together-days').textContent=days.toLocaleString()+' days';
+  }
+  update(); setInterval(update,60000);
+})();
+
+// ════════════════════════════════
+// PERIOD TRACKER — Lightfury
+// ════════════════════════════════
+let periodDates=[]; // array of 'YYYY-MM-DD' strings, the logged period-start days
+let periodViewDate=new Date(); periodViewDate.setDate(1);
+const DOW_LABELS=['S','M','T','W','T','F','S'];
+
+function periodPredictNext(){
+  if(!periodDates.length) return null;
+  const sorted=[...periodDates].sort();
+  const last=new Date(sorted[sorted.length-1]+'T00:00:00');
+  if(sorted.length<2){
+    const d=new Date(last); d.setDate(d.getDate()+28); return {date:d,avg:28};
+  }
+  // average gap across the last up-to-6 recorded start dates
+  const recent=sorted.slice(-6).map(s=>new Date(s+'T00:00:00'));
+  let gaps=[];
+  for(let i=1;i<recent.length;i++) gaps.push(Math.round((recent[i]-recent[i-1])/86400000));
+  const avg=Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length);
+  const d=new Date(last); d.setDate(d.getDate()+avg);
+  return {date:d,avg};
+}
+
+async function savePeriodDates(){ await setState('period_Girlfriend', periodDates); }
+
+function periodShiftMonth(dir){
+  periodViewDate.setMonth(periodViewDate.getMonth()+dir);
+  renderPeriodTracker();
+}
+
+async function togglePeriodDay(dateStr){
+  const idx=periodDates.indexOf(dateStr);
+  if(idx>=0) periodDates.splice(idx,1);
+  else periodDates.push(dateStr);
+  renderPeriodTracker();
+  await savePeriodDates();
+}
+
+function renderPeriodTracker(){
+  const dowRow=document.getElementById('period-dow-row');
+  if(dowRow&&!dowRow.dataset.built){
+    dowRow.innerHTML=DOW_LABELS.map(l=>`<div class="period-dow">${l}</div>`).join('');
+    dowRow.dataset.built='1';
+  }
+  const y=periodViewDate.getFullYear(), m=periodViewDate.getMonth();
+  document.getElementById('period-month-lbl').textContent=periodViewDate.toLocaleDateString([],{month:'long',year:'numeric'});
+
+  const prediction=periodPredictNext();
+  const todayStr=dstr(new Date());
+  const predictedStr=prediction?dstr(prediction.date):null;
+
+  if(prediction){
+    document.getElementById('period-next-date').textContent=prediction.date.toLocaleDateString([],{month:'short',day:'numeric'});
+    const daysAway=Math.round((prediction.date.setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/86400000);
+    document.getElementById('period-days-away').textContent=daysAway>=0?daysAway:`${Math.abs(daysAway)}d late`;
+    document.getElementById('period-avg-cycle').textContent=periodDates.length>1?`${prediction.avg}d`:'—';
+  } else {
+    document.getElementById('period-next-date').textContent='—';
+    document.getElementById('period-days-away').textContent='—';
+    document.getElementById('period-avg-cycle').textContent='—';
+  }
+
+  const firstOfMonth=new Date(y,m,1);
+  const startOffset=firstOfMonth.getDay();
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const grid=document.getElementById('period-cal-grid');
+  let cells='';
+  for(let i=0;i<startOffset;i++) cells+=`<div class="period-day empty"></div>`;
+  for(let day=1;day<=daysInMonth;day++){
+    const d=new Date(y,m,day);
+    const ds=dstr(d);
+    let cls='period-day';
+    if(periodDates.includes(ds)) cls+=' is-period';
+    if(predictedStr===ds) cls+=' is-predicted';
+    if(ds===todayStr) cls+=' is-today';
+    cells+=`<div class="${cls}" onclick="togglePeriodDay('${ds}')">${day}</div>`;
+  }
+  grid.innerHTML=cells;
+}
+
+// ════════════════════════════════
+// SEND A NOTE — pops up for the other person
+// ════════════════════════════════
+const OTHER_USER={ Vedant:'Girlfriend', Girlfriend:'Vedant' };
+const USER_DISPLAY={ Vedant:'Nightfury ⚡', Girlfriend:'Lightfury 🌸' };
+let noteComposeSender=null;
+let lastSentNoteId={ note_for_Vedant:null, note_for_Girlfriend:null };
+let dismissedNoteId={ note_for_Vedant:null, note_for_Girlfriend:null };
+let currentPopupNote=null; // {key,id}
+
+function openNoteCompose(cardUser){
+  // the note is always sent AS this device's identity, regardless of which
+  // card's 💌 button was tapped — that's what makes "sending" unambiguous
+  // once a device has picked who it belongs to.
+  if(!IDENTITY){ openIdentityPicker(); return; }
+  const sender=IDENTITY;
+  noteComposeSender=sender;
+  const target=OTHER_USER[sender];
+  document.getElementById('note-compose-title').textContent=`Send a note to ${USER_DISPLAY[target]}`;
+  document.getElementById('note-compose-send').className=`btn ${sender==='Vedant'?'btn-add-v':'btn-add-g'}`;
+  document.getElementById('note-compose-text').value='';
+  document.getElementById('note-compose-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('note-compose-text').focus(),200);
+}
+function closeNoteCompose(){
+  document.getElementById('note-compose-overlay').classList.remove('open');
+  noteComposeSender=null;
+}
+async function sendNote(){
+  const text=document.getElementById('note-compose-text').value.trim();
+  if(!text||!noteComposeSender)return;
+  const sender=noteComposeSender;
+  const target=OTHER_USER[sender];
+  const key=`note_for_${target}`;
+  const id=uid();
+  lastSentNoteId[key]=id; // so this same device doesn't pop its own note up
+  closeNoteCompose();
+  await setState(key,{text,from:sender,id,ts:new Date().toISOString()});
+}
+function showNotePopup(fromUser,text,key,id){
+  if(dismissedNoteId[key]===id) return; // already read this exact note — don't show it again
+  currentPopupNote={key,id};
+  document.getElementById('note-popup-from').textContent=`💌 From ${USER_DISPLAY[fromUser]}`;
+  document.getElementById('note-popup-from').style.color=fromUser==='Vedant'?'#60a5fa':'#f472b6';
+  document.getElementById('note-popup-text').textContent=text;
+  document.getElementById('note-popup-overlay').classList.add('open');
+}
+async function closeNotePopup(){
+  document.getElementById('note-popup-overlay').classList.remove('open');
+  if(currentPopupNote){
+    const {key,id}=currentPopupNote;
+    dismissedNoteId[key]=id; // remembered for this session, in case the clear below is slow/fails
+    currentPopupNote=null;
+    await setState(key,null); // clear it so it can't pop up again on reload or the next poll
+  }
+}
+function leaveNoteUnread(){
+  // just hide it for now — don't clear the note or mark it dismissed, so it pops back up
+  // on the next poll / realtime refresh / page reload, for either device to catch later
+  document.getElementById('note-popup-overlay').classList.remove('open');
+  currentPopupNote=null;
+}
+
+// ════════════════════════════════
+// DOCK MODE — fullscreen, distraction-free timer for one person
+// ════════════════════════════════
+let dockUser=null;
+function openDockMode(u){
+  dockUser=u;
+  document.getElementById('dock-overlay').classList.add('open');
+  renderDockMode();
+}
+function closeDockMode(){
+  document.getElementById('dock-overlay').classList.remove('open');
+  dockUser=null;
+}
+async function dockToggle(){
+  if(!dockUser)return;
+  await handleToggle(dockUser);
+  renderDockMode();
+}
+function renderDockMode(){
+  const u=dockUser; if(!u)return;
+  const isV=u==='Vedant';
+  const isStudying=liveStatus[u]?.activity===STUDY_ACT;
+  const secs=liveStudySecondsToday(u);
+
+  const nameEl=document.getElementById('dock-name');
+  nameEl.textContent=isV?'Nightfury':'Lightfury';
+  nameEl.className='dock-name '+(isV?'v':'g');
+
+  document.getElementById('dock-timer').textContent=fmtTime(secs);
+
+  const statusEl=document.getElementById('dock-status');
+  statusEl.textContent=isStudying?'Studying Live':'Paused';
+  statusEl.className='dock-status'+(isStudying?' live':'');
+
+  const btn=document.getElementById('dock-btn');
+  btn.textContent=isStudying?'⏸ Pause':'▶ Continue';
+  btn.className='dock-btn '+(isV?'v':'g');
+}
+
+// ════════════════════════════════
+// DEVICE IDENTITY — Lightfury / Nightfury, per device, stored only in
+// localStorage on that device. Determines who a sent note is FROM and which
+// incoming notes THIS device should pop up for.
+// ════════════════════════════════
+function updateIdentityUI(){
+  document.getElementById('identity-label').textContent = IDENTITY
+    ? (IDENTITY==='Vedant' ? 'Nightfury device' : 'Lightfury device')
+    : 'Set device';
+  document.getElementById('you-tag-Vedant').textContent = IDENTITY==='Vedant' ? '· YOU' : '';
+  document.getElementById('you-tag-Girlfriend').textContent = IDENTITY==='Girlfriend' ? '· YOU' : '';
+  document.getElementById('identity-close-btn').style.display = IDENTITY ? 'flex' : 'none';
+}
+function chooseIdentity(u){
+  IDENTITY=u;
+  localStorage.setItem('deviceIdentity',u);
+  updateIdentityUI();
+  closeIdentityPicker();
+}
+function openIdentityPicker(){ document.getElementById('identity-overlay').classList.add('open'); }
+function closeIdentityPicker(){
+  if(!IDENTITY) return; // first-run pick isn't optional to dismiss without choosing
+  document.getElementById('identity-overlay').classList.remove('open');
+}
+
+// ════════════════════════════════
+// STREAK BADGE — lit up when a user has studied 4.5+ hours on 2+ days in a
+// row (counting today, if today's already past the threshold). Computed
+// straight from day_data — no separate streak state to keep in sync.
+// ════════════════════════════════
+function computeStreak(u){
+  let count=0, key=currentDayKey, idx=0;
+  while(idx<60){
+    const val = idx===0 ? liveStudySecondsToday(u) : (historyData[u][key]||0);
+    if(val>=STREAK_SECONDS) count++; else break;
+    idx++;
+    const prev=new Date(key+'T12:00:00'); prev.setDate(prev.getDate()-1);
+    key=dstr(prev);
+  }
+  return count;
+}
+function updateStreakBadge(u){
+  const el=document.getElementById(`streak-${u}`);
+  if(!el) return;
+  const n=computeStreak(u);
+  if(n>=2){ el.style.display='inline-flex'; el.textContent=`🔥 ${n}-day streak`; }
+  else { el.style.display='none'; el.textContent=''; }
+}
+function updateAllStreakBadges(){ USERS.forEach(updateStreakBadge); }
+
+// ════════════════════════════════
+// REALTIME SUBSCRIPTIONS — instant cross-device sync
+// ════════════════════════════════
+function setupRealtime(){
+  _sb.channel('daydata-channel')
+    .on('postgres_changes',
+      { event:'*', schema:'public', table:'day_data' },
+      payload=>{ applyDayDataRow(payload.new || payload.old); })
+    .subscribe();
+
+  _sb.channel('userstatus-channel')
+    .on('postgres_changes',
+      { event:'*', schema:'public', table:'user_status' },
+      payload=>{ applyUserStatusRow(payload.new || payload.old); })
+    .subscribe();
+
+  _sb.channel('appstate-channel')
+    .on('postgres_changes',
+      { event:'*', schema:'public', table:'app_state' },
+      payload=>{
+        const row = payload.new || payload.old;
+        if(row && row.key) applyAppStateRow(row.key, row.value);
+      })
+    .subscribe(status=>{
+      if(status==='SUBSCRIBED') console.log('✅ Realtime connected');
+    });
+}
+
+// ════════════════════════════════
+// BOOT — fetch everything once, then Realtime takes over
+// ════════════════════════════════
+async function init(){
+  // 0. Device identity — non-blocking, but nag until picked
+  IDENTITY = localStorage.getItem('deviceIdentity');
+  updateIdentityUI();
+  if(!IDENTITY) document.getElementById('identity-overlay').classList.add('open');
+
+  currentDayKey = appDayKey(new Date());
+
+  // 1. Render static widgets that don't need network data first
+  renderPeriodTracker();
+
+  // 2. Current live status for both users
+  const { data: statusRows, error: statusErr } = await _sb.from('user_status').select('*');
+  if(statusErr) console.error('❌ user_status fetch failed:', statusErr);
+  (statusRows||[]).forEach(applyUserStatusRow);
+
+  // 3. Last 30 app-days of day_data (today's row feeds the cards/pies/todos;
+  //    the rest feeds the weekly graph + streak)
+  await refreshDayData();
+
+  // 4. Fetch remaining app_state rows (master lists, period tracker, notes)
+  const { data: stateRows, error: stateErr } = await _sb.from('app_state').select('key,value');
+  if(stateErr) console.error('❌ app_state fetch failed:', stateErr);
+  (stateRows||[]).forEach(r => applyAppStateRow(r.key, r.value));
+
+  // 5. Render everything with the initial data
+  USERS.forEach(u=>{ renderActivityRow(u); updateCardUI(u); renderDaily(u); renderPie(u); });
+  renderStudyGraph();
+  updateAllStreakBadges();
+  renderWordle();
+
+  // 6. Wire up Realtime — all subsequent changes arrive via subscriptions
+  setupRealtime();
+
+  // 7. Passive day-rollover watch — no writes unless a segment needs flushing
+  setInterval(checkDayRollover, 30000);
+
+  // 8. Periodic durability flush, so a live segment is never more than ~90s
+  //    of network trouble away from being safely split into the right day(s)
+  setInterval(periodicFlush, 90000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.hidden) periodicFlush(); });
+  window.addEventListener('beforeunload', periodicFlush);
+
+  // 9. Light fallback poll every 30s in case Realtime drops
+  setInterval(async()=>{
+    const { data } = await _sb.from('app_state').select('key,value');
+    if(data) data.forEach(r => applyAppStateRow(r.key, r.value));
+    const { data: sRows } = await _sb.from('user_status').select('*');
+    if(sRows) sRows.forEach(applyUserStatusRow);
+  }, 30000);
+}
+
+init();
+</script>
+</body>
+</html>
