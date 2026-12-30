@@ -326,7 +326,7 @@ input[type=text]::placeholder{color:#4b6175;}
 .conf-seg button.on{background:rgba(37,99,235,.2);border-color:#2563eb;color:#93c5fd;}
 .conf-grp{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#475569;margin:12px 0 6px;}
 .conf-grp.s{color:#94a3b8;font-size:11px;}
-.conf-row{display:grid;grid-template-columns:1fr 110px 32px;gap:8px;align-items:center;padding:8px 10px;border:1px solid #1e293b;border-radius:10px;margin-bottom:5px;}
+.conf-row{display:grid;grid-template-columns:1fr 100px 30px 42px;gap:8px;align-items:center;padding:8px 10px;border:1px solid #1e293b;border-radius:10px;margin-bottom:5px;}
 .conf-n{font-size:13px;color:#cbd5e1;line-height:1.3;}
 .conf-n i{font-style:normal;color:#475569;margin-right:5px;font-size:11px;}
 .conf-n small{display:block;font-size:10px;color:#475569;margin-top:1px;}
@@ -335,6 +335,11 @@ input[type=text]::placeholder{color:#4b6175;}
 .conf-row.on output{color:#fff;}
 .conf-row input[type=range]{width:100%;accent-color:#2563eb;}
 .conf-seg:empty{display:none;}
+#conf-sub{color:#94a3b8!important;}
+.conf-row.done{border-color:#15803d;background:rgba(34,197,94,.07);}
+.conf-done{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:#94a3b8;cursor:pointer;}
+.conf-done input{width:18px;height:18px;accent-color:#22c55e;cursor:pointer;}
+@media(max-width:480px){.conf-row{grid-template-columns:1fr 72px 28px 40px;gap:6px;}}
 .conf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 16px 0;}
 .conf-stat{background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:6px 8px;min-width:0;}
 .conf-stat b{display:block;font-size:17px;font-weight:800;color:#475569;line-height:1.2;}
@@ -990,6 +995,11 @@ function applyAppStateRow(key, rawValue){
   } else if(key==='confidence_Vedant'||key==='confidence_Girlfriend'){
     const u=key.replace('confidence_','');
     confData[u]={ jee:(val&&val.jee)||{}, boards:(val&&val.boards)||{} };
+    // a split part starts with the rating its combined chapter already had
+    Object.keys(CONF_LIST).forEach(sk=>{
+      const S=confData[u][sk];
+      CONF_LIST[sk].forEach(c=>{ if(c.from&&c.from in S&&!(c.k in S)) S[c.k]=S[c.from]; });
+    });
     if(confOpen&&confUser===u) renderConf();
 
   } else if(key==='period_Girlfriend'){
@@ -1414,6 +1424,25 @@ Physics:"#Electricity & Magnetism;Electric Charges & Fields;Electrostatic Potent
 Chemistry:"#Physical;Solutions;Electrochemistry;Chemical Kinetics;#Inorganic;d- & f-Block Elements;Coordination Compounds;#Organic;Haloalkanes & Haloarenes;Alcohols, Phenols & Ethers;Aldehydes, Ketones & Carboxylic Acids;Amines;Biomolecules;#Practicals;Chemistry Practicals, Salt Analysis & Viva",
 Maths:"#Algebra;Relations & Functions;Inverse Trigonometric Functions;Matrices;Determinants;#Calculus;Continuity & Differentiability;Application of Derivatives;Integrals;Application of Integrals;Differential Equations;#Vectors, 3D Geometry & Applied;Vector Algebra;Three Dimensional Geometry;Linear Programming;Probability"}}
 };
+// Chapters shown as separate parts, keyed by 'Subject|original chapter name'.
+const CONF_SPLIT={jee:{
+'Physics|Properties of Solids & Liquids':['Mechanical Properties of Solids|Stress, strain, elastic moduli','Mechanical Properties of Fluids|Pressure, Bernoulli, viscosity, surface tension','Thermal Properties of Matter|Expansion, calorimetry, heat transfer'],
+'Physics|Oscillations & Waves':['Oscillations|SHM, pendulum, springs','Waves|Standing waves, beats'],
+'Physics|Magnetic Effects of Current & Magnetism':['Magnetic Effects of Current|Biot–Savart, Ampere’s law, galvanometer','Magnetism & Matter|Bar magnet, magnetic materials'],
+'Physics|Electromagnetic Induction & Alternating Currents':['Electromagnetic Induction|Faraday, Lenz, inductance','Alternating Current|LCR circuits, transformer'],
+'Physics|Optics':['Ray Optics|Mirrors, lenses, prism, instruments','Wave Optics|Interference, diffraction, polarization'],
+'Physics|Atoms & Nuclei':['Atoms|Bohr model, spectra','Nuclei|Binding energy, fission and fusion'],
+'Chemistry|Redox Reactions & Electrochemistry':['Redox Reactions|Oxidation number, balancing','Electrochemistry|Nernst equation, conductivity, cells'],
+'Chemistry|Organic Compounds Containing Oxygen':['Alcohols, Phenols & Ethers','Aldehydes & Ketones','Carboxylic Acids'],
+'Chemistry|Principles Related to Practical Chemistry':['Salt Analysis|Cation and anion tests','Titrations & Preparations'],
+'Maths|Complex Numbers & Quadratic Equations':['Complex Numbers|Argand diagram, modulus and argument','Quadratic Equations|Nature and location of roots'],
+'Maths|Matrices & Determinants':['Matrices|Operations, adjoint, inverse','Determinants|Properties, linear systems'],
+'Maths|Limit, Continuity & Differentiability':['Limits','Continuity & Differentiability','Application of Derivatives|Tangents, monotonicity, maxima and minima'],
+'Maths|Integral Calculus':['Indefinite Integrals','Definite Integrals','Area Under Curves'],
+'Maths|Co-ordinate Geometry':['Straight Lines','Circles','Parabola','Ellipse','Hyperbola'],
+'Maths|Statistics & Probability':['Statistics|Mean, variance, dispersion','Probability|Bayes’ theorem, distributions'],
+'Maths|Trigonometry':['Trigonometric Identities','Inverse Trigonometric Functions']
+}};
 const CONF_LIST={};
 Object.keys(CONF_RAW).forEach(sk=>{
   const out=[]; let idx=0;
@@ -1422,7 +1451,12 @@ Object.keys(CONF_RAW).forEach(sk=>{
     CONF_RAW[sk].subjects[subj].split(';').forEach(t=>{
       if(t[0]==='#'){ g=t.slice(1); return; }
       const p=t.split('|'); u++;
-      out.push({s:subj,g,u,n:p[0],h:p[1]||'',i:idx++,k:subj+'|'+u});
+      const key=subj+'|'+u, parts=(CONF_SPLIT[sk]||{})[subj+'|'+p[0]];
+      if(!parts){ out.push({s:subj,g,u,n:p[0],h:p[1]||'',i:idx++,k:key}); return; }
+      parts.forEach((part,j)=>{
+        const q=part.split('|'), a='abcde'[j];
+        out.push({s:subj,g,u:u+a,n:q[0],h:q[1]||'',i:idx++,k:key+a,from:key});
+      });
     });
   });
   CONF_LIST[sk]=out;
@@ -1435,14 +1469,16 @@ function confSets(){ return confUser==='Girlfriend'?['boards']:Object.keys(CONF_
 function saveConf(){ const u=confUser; clearTimeout(_confSaveT); _confSaveT=setTimeout(()=>setState(`confidence_${u}`,confData[u]),400); }
 function confRow(c,chip){
   const S=confData[confUser][confSet], has=c.k in S, v=has?S[c.k]:5;
-  return `<div class="conf-row${has?' on':''}"><div class="conf-n"><i>${c.u}.</i>${escH(c.n)}${chip?`<span class="conf-chip">${c.s}</span>`:''}${c.h?`<small>${escH(c.h)}</small>`:''}</div>
+  const done=!!S['done:'+c.k];
+  return `<div class="conf-row${has?' on':''}${done?' done':''}"><div class="conf-n"><i>${c.u}.</i>${escH(c.n)}${chip?`<span class="conf-chip">${c.s}</span>`:''}${c.h?`<small>${escH(c.h)}</small>`:''}</div>
     <input type="range" min="0" max="10" step="1" value="${v}" data-k="${c.k}" aria-label="Confidence in ${escH(c.n)}">
-    <output style="${has?'background:'+confColor(v):''}">${has?v:'–'}</output></div>`;
+    <output style="${has?'background:'+confColor(v):''}">${has?v:'–'}</output>
+    <label class="conf-done"><input type="checkbox" data-d="${c.k}"${done?' checked':''} aria-label="Final revision done for ${escH(c.n)}"><span>Revised</span></label></div>`;
 }
 function renderConfStats(){
   const list=CONF_LIST[confSet], S=confData[confUser][confSet];
   const rated=list.filter(c=>c.k in S);
-  document.getElementById('conf-sub').textContent=`${CONF_RAW[confSet].label} · ${rated.length}/${list.length} rated`;
+  document.getElementById('conf-sub').textContent=`${CONF_RAW[confSet].label} · ${rated.length}/${list.length} rated · ${list.filter(c=>S['done:'+c.k]).length}/${list.length} final revision done`;
   document.getElementById('conf-stats').innerHTML=['Physics','Chemistry','Maths','All'].map(s=>{
     const a=list.filter(c=>s==='All'||c.s===s), r=a.filter(c=>c.k in S);
     const m=r.length?r.reduce((x,c)=>x+S[c.k],0)/r.length:null;
@@ -1500,6 +1536,13 @@ document.getElementById('conf-body').addEventListener('input',e=>{
   renderConfStats(); saveConf();
 });
 document.getElementById('conf-body').addEventListener('change',e=>{
+  const d=e.target.dataset&&e.target.dataset.d;
+  if(d){
+    const S=confData[confUser][confSet];
+    if(e.target.checked) S['done:'+d]=1; else delete S['done:'+d];
+    e.target.closest('.conf-row').classList.toggle('done',e.target.checked);
+    renderConfStats(); saveConf(); return;
+  }
   if(e.target.dataset&&e.target.dataset.k&&document.getElementById('conf-sort').value!=='order') renderConf();
 });
 
