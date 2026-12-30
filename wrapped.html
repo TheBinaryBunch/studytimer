@@ -12,10 +12,12 @@ body{background:#000;font-family:Unbounded,system-ui,sans-serif;display:flex;jus
 h1{font-size:clamp(26px,8vw,36px);line-height:1.15;margin-bottom:24px}
 .p{margin:18px 0;border-top:3px solid;padding-top:10px}.p b{display:block;font-size:clamp(30px,11vw,48px);font-weight:900;line-height:1.1}
 .p span,p{font-size:13px;line-height:1.6}
+nav{display:flex;gap:10px;flex-shrink:0}nav button{flex:1;font:500 14px Unbounded,system-ui,sans-serif;padding:14px;border:2px solid currentColor;border-radius:99px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
 </style></head><body>
-<main id="s" tabindex="0"><div id="bars"></div><div id="c">Wrapping your year…</div><p>Tap right for next, left to go back</p></main>
+<main id="s" tabindex="0"><div id="bars"></div><div id="c">Wrapping your year…</div><nav><button id="prev">‹ Back</button><button id="next">Next ›</button></nav></main>
 <script>
-const sb=supabase.createClient("https://ganihuchivtmynorgcgc.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhbmlodWNoaXZ0bXlub3JnY2djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzY1MTYsImV4cCI6MjA5NzAxMjUxNn0.cJTXzPmV_KkP5Vl25R7c2iOPA2SNbLe3Cn7hVUv4Yz0");
+let sb;
+const connect=()=>supabase.createClient("https://ganihuchivtmynorgcgc.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhbmlodWNoaXZ0bXlub3JnY2djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MzY1MTYsImV4cCI6MjA5NzAxMjUxNn0.cJTXzPmV_KkP5Vl25R7c2iOPA2SNbLe3Cn7hVUv4Yz0");
 const N={Vedant:'Nightfury',Girlfriend:'Lightfury'},U=Object.keys(N);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const hm=s=>Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m';
@@ -69,13 +71,26 @@ function show(n){
   document.getElementById('c').innerHTML=s.h;
   document.getElementById('bars').innerHTML=slides.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('');
 }
-document.getElementById('s').onclick=e=>show(i+(e.clientX-e.currentTarget.getBoundingClientRect().left<e.currentTarget.clientWidth/3?-1:1));
-document.onkeydown=e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1);};
+const el=id=>document.getElementById(id);
+el('prev').onclick=e=>{e.stopPropagation();show(i-1)};
+el('next').onclick=e=>{e.stopPropagation();show(i+1)};
+let x0=null,swiped=false;
+el('s').ontouchstart=e=>{x0=e.touches[0].clientX;swiped=false};
+el('s').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50){swiped=true;show(i+(dx<0?1:-1))}};
+el('s').onclick=e=>{if(swiped){swiped=false;return}if(e.target.closest('nav'))return;const r=e.currentTarget.getBoundingClientRect();show(i+(e.clientX-r.left<r.width/3?-1:1))};
+document.onkeydown=e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)};
 (async()=>{
-  const [d,a]=await Promise.all([
-    sb.from('day_data').select('*').gte('day_key','2026-01-01').lte('day_key','2026-12-31'),
-    sb.from('app_state').select('key,value')]);
-  if(d.error||a.error){document.getElementById('c').textContent='Could not load your data. Check your connection and reload.';return;}
-  build(d.data,a.data);
+  try{
+    sb=connect();
+    const all=Promise.all([
+      sb.from('day_data').select('*').gte('day_key','2026-01-01').lte('day_key','2026-12-31'),
+      sb.from('app_state').select('key,value')]);
+    const late=new Promise((_,no)=>setTimeout(()=>no(new Error('Timed out after 15 seconds')),15000));
+    const [d,a]=await Promise.race([all,late]);
+    if(d.error||a.error)throw d.error||a.error;
+    build(d.data,a.data);
+  }catch(err){
+    document.getElementById('c').textContent='Could not load your data: '+err.message+'. Open this file in your browser or from your site, then reload.';
+  }
 })();
 </script></body></html>
