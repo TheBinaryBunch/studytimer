@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>Our Study Space 🌌</title>
+<title>Our Study Space</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
@@ -177,8 +177,8 @@ input[type=text]::placeholder{color:#4b6175;}
 .uceed-lbl{font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#4b6175;margin-top:1px;}
 
 /* ════ EXAM COUNTDOWNS ROW (compact, 3-up) ════ */
-.exam-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
-@media (max-width:480px){ .exam-row{grid-template-columns:1fr 1fr;} }
+.exam-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+@media (max-width:480px){ .exam-row{grid-template-columns:repeat(3,1fr);} }
 .exam-mini{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:12px 6px;text-align:center;}
 .exam-mini-title{font-size:11px;font-weight:800;line-height:1.15;}
 .exam-mini-days{font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1;margin-top:6px;}
@@ -357,7 +357,6 @@ input[type=text]::placeholder{color:#4b6175;}
   <!-- header -->
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px;">
     <h1 style="font-size:20px;font-weight:800;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.01em;">Our Study Space 🌌</h1>
-    <a class="btn-dock" href="wrapped.html" style="margin-left:auto;text-decoration:none;">🎁 2026 Wrapped</a>
     <button class="btn-dock" onclick="openIdentityPicker()" title="Switch device identity">🪪 <span id="identity-label">Set device</span></button>
   </div>
 
@@ -371,16 +370,9 @@ input[type=text]::placeholder{color:#4b6175;}
     </div>
 
     <div class="exam-mini">
-      <div class="exam-mini-title" style="background:linear-gradient(90deg,#34d399,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">🎨 NID</div>
-      <div id="nid-days" class="exam-mini-days" style="background:linear-gradient(90deg,#34d399,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">—</div>
-      <div class="exam-mini-date">Dec 20, 2026</div>
-      <div class="exam-mini-label">days left</div>
-    </div>
-
-    <div class="exam-mini">
       <div class="exam-mini-title" style="background:linear-gradient(90deg,#f87171,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">📐 JEE Mains</div>
       <div id="jeemain-days" class="exam-mini-days" style="background:linear-gradient(90deg,#f87171,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">—</div>
-      <div class="exam-mini-date">Jan 20, 2027</div>
+      <div class="exam-mini-date">Jan 24, 2027</div>
       <div class="exam-mini-label">days left · Session 2: Apr 2</div>
     </div>
 
@@ -1610,9 +1602,8 @@ document.addEventListener('keydown',e=>{
 
 // ════════════════════════════════
 // EXAM COUNTDOWNS — all confirmed dates (IST, local midnight)
-//   NID          Dec 20, 2026
 //   UCEED        Jan 17, 2027
-//   JEE Main     Session 1 starts Jan 20, 2027 (Session 2: Apr 2–7, 2027)
+//   JEE Main     Session 1: Jan 24, 2027 (Session 2: Apr 2–7, 2027)
 //   JEE Advanced May 23, 2027 (IIT Delhi)
 // ════════════════════════════════
 function startCountdown(elId, targetStr){
@@ -1627,8 +1618,7 @@ function startCountdown(elId, targetStr){
   update(); setInterval(update,60000);
 }
 startCountdown('uceed-days',   '2027-01-17T00:00:00');
-startCountdown('nid-days',     '2026-12-20T00:00:00');
-startCountdown('jeemain-days', '2027-01-20T00:00:00');
+startCountdown('jeemain-days', '2027-01-24T00:00:00');
 startCountdown('jeeadv-days',  '2027-05-23T00:00:00');
 
 // ════════════════════════════════
